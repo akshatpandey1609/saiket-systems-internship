@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task 6 · User Management System — Dashboard V22 (Crimson Red & Jet Black)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #111111;
+      --rail: #0B0B0B;
+      --card: rgba(29, 29, 29, 0.88);
+      --card-2: rgba(17, 17, 17, 0.94);
+      --crimson: #8B1221;
+      --crimson-bright: #E11D48;
+      --crimson-soft: rgba(139, 18, 33, 0.24);
+      --border: rgba(139, 18, 33, 0.45);
+      --ink: #F5F2F3;
+      --muted: #C2B6B9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      overflow-x: hidden;
+    }
+    #bg-3d {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .app-layer { position: relative; z-index: 1; }
+    .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 22px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+    }
+    .input-ctrl {
+      background: var(--card-2);
+      border: 1px solid rgba(139, 18, 33, 0.42);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-ctrl:focus {
+      border-color: var(--crimson-bright);
+      box-shadow: 0 0 0 3px rgba(139, 18, 33, 0.32);
+    }
+    .rail-btn {
+      width: 42px; height: 42px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted); transition: all 0.16s ease; cursor: pointer;
+    }
+    .rail-btn.active {
+      background: var(--crimson);
+      color: #FFFFFF;
+      box-shadow: 0 8px 20px rgba(139, 18, 33, 0.45);
+    }
+    .rail-btn:not(.active):hover {
+      background: var(--crimson-soft);
+      color: #FFFFFF;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+  <canvas id="bg-3d"></canvas>
+
+  <div class="app-layer max-w-[1400px] mx-auto space-y-4">
+
+    <!-- Top V22 Header Strip -->
+    <header class="panel px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-[#8B1221] border border-[#E11D48]/50 text-white flex items-center justify-center font-display font-extrabold text-sm">
+          V22
+        </div>
+        <div>
+          <div class="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.18em] text-[#FB7185]">
+            <span>SaiKet Systems · Task 6</span>
+            <span>·</span>
+            <span>Full Stack User Management</span>
+          </div>
+          <h1 id="page-title" class="font-display text-lg sm:text-xl font-extrabold text-white tracking-tight">
+            Workspace Overview
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleAuthModal()" id="auth-pill-btn" class="text-xs font-mono px-3 py-1.5 rounded-full bg-[#111111] hover:bg-[#8B1221]/30 text-[#FDA4AF] border border-[#8B1221]/50 cursor-pointer transition">
+          Session: admin@saiket.dev
+        </button>
+        <button onclick="openModal()" class="px-4 py-2 rounded-xl bg-[#8B1221] hover:bg-[#A61628] text-white font-bold text-xs cursor-pointer transition">
+          + Add User
+        </button>
+      </div>
+    </header>
+
+    <!-- App Shell (Slim Left Rail + Bento Grid + Code Snippet Drawer) -->
+    <div class="flex flex-col lg:flex-row gap-4">
+
+      <!-- Slim Icon Rail (matches video_1.mp4) -->
+      <aside class="panel bg-[#0B0B0B]/90 lg:w-[70px] p-3 flex lg:flex-col items-center justify-between gap-3 shrink-0">
+        <div class="flex lg:flex-col items-center gap-2.5">
+          <button id="rail-overview" onclick="setTab('overview')" class="rail-btn active" title="Bento Overview">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          </button>
+          <button id="rail-users" onclick="setTab('users')" class="rail-btn" title="Users Directory">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </button>
+          <button id="rail-roles" onclick="setTab('roles')" class="rail-btn" title="Roles & RBAC">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </button>
+          <button id="rail-code" onclick="setTab('code')" class="rail-btn" title="Auth + SQLite Snippet">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </button>
+        </div>
+        <button onclick="toggleAuthModal()" class="rail-btn" title="Sign In / Register">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        </button>
+      </aside>
+
+      <!-- Main Bento Canvas -->
+      <main class="flex-1 space-y-4">
+
+        <!-- OVERVIEW TAB (Bento Cards inspired by video_1.mp4) -->
+        <section id="tab-overview" class="space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Hero Bento Card -->
+            <div class="lg:col-span-7 panel p-6 flex flex-col justify-between bg-gradient-to-br from-[#8B1221]/35 via-[#1D1D1D]/90 to-[#111111]/95">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="text-[10px] font-mono uppercase tracking-[0.2em] px-2.5 py-1 rounded-full bg-[#8B1221]/40 text-[#FDA4AF] border border-[#E11D48]/40">
+                    Active Session · HttpOnly Cookie
+                  </span>
+                  <span class="text-xs font-mono text-[#C2B6B9]">December 2026</span>
+                </div>
+                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+                  Users always <span class="text-[#FB7185]">stay verified</span> together.
+                </h2>
+                <p class="text-xs sm:text-sm text-[#C2B6B9] mt-2 max-w-xl">
+                  Role-based access control, scrypt password hashing, and SQLite persistence unified in one V22 Bento workspace.
+                </p>
+              </div>
+
+              <!-- Members Avatar Strip -->
+              <div class="mt-6 pt-4 border-t border-[#8B1221]/30 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-semibold text-white">Members</span>
+                  <span id="member-pill" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[#8B1221]/35 text-[#FDA4AF]">4</span>
+                  <div class="flex -space-x-2">
+                    <div class="w-7 h-7 rounded-full bg-[#8B1221] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#1D1D1D]">AP</div>
+                    <div class="w-7 h-7 rounded-full bg-[#3A141B] text-[#FDA4AF] text-[10px] font-bold flex items-center justify-center ring-2 ring-[#1D1D1D]">RV</div>
+                    <div class="w-7 h-7 rounded-full bg-[#242424] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#1D1D1D]">AS</div>
+                    <div class="w-7 h-7 rounded-full bg-[#52151E] text-[#FDA4AF] text-[10px] font-bold flex items-center justify-center ring-2 ring-[#1D1D1D]">NG</div>
+                  </div>
+                </div>
+                <button onclick="setTab('users')" class="text-xs font-semibold px-3.5 py-1.5 rounded-xl bg-[#8B1221] hover:bg-[#A61628] text-white cursor-pointer transition">
+                  Open Directory →
+                </button>
+              </div>
+            </div>
+
+            <!-- Right Stacked Bento Cards -->
+            <div class="lg:col-span-5 grid grid-cols-2 gap-4">
+              <div class="panel p-5 flex flex-col justify-between">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-[#C2B6B9]">Active Sessions</span>
+                <p id="kpi-active" class="font-display text-4xl font-extrabold text-white mt-2">3</p>
+                <span class="text-[11px] font-mono text-[#FB7185] mt-2">scrypt verified</span>
+              </div>
+              <div class="panel p-5 flex flex-col justify-between">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-[#C2B6B9]">Admins</span>
+                <p id="kpi-admins" class="font-display text-4xl font-extrabold text-[#FB7185] mt-2">1</p>
+                <span class="text-[11px] font-mono text-[#C2B6B9] mt-2">full RBAC</span>
+              </div>
+              <div class="panel p-5 flex flex-col justify-between">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-[#C2B6B9]">Suspended</span>
+                <p id="kpi-suspended" class="font-display text-4xl font-extrabold text-rose-300 mt-2">1</p>
+                <span class="text-[11px] font-mono text-[#C2B6B9] mt-2">blocked</span>
+              </div>
+              <div class="panel p-5 flex flex-col justify-between bg-[#8B1221]/20">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-[#FDA4AF]">Total Records</span>
+                <p id="kpi-total" class="font-display text-4xl font-extrabold text-white mt-2">4</p>
+                <span class="text-[11px] font-mono text-[#FDA4AF] mt-2">SQLite users</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Directory Preview Card -->
+          <div class="panel p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="font-display text-sm font-bold text-white">Recent Users</h3>
+              <button onclick="setTab('users')" class="text-xs font-mono text-[#FB7185] hover:underline cursor-pointer">Manage all →</button>
+            </div>
+            <div id="overview-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          </div>
+        </section>
+
+        <!-- USERS DIRECTORY TAB -->
+        <section id="tab-users" class="hidden panel p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row gap-2.5 justify-between">
+            <input id="search-input" oninput="renderUsers()" type="text" placeholder="Search by name or email..." class="input-ctrl sm:w-72 px-3.5 py-2 rounded-xl text-xs" />
+            <div class="flex gap-2">
+              <select id="role-filter" onchange="renderUsers()" class="input-ctrl px-3 py-2 rounded-xl text-xs font-mono">
+                <option value="ALL">Role: All</option>
+                <option value="admin">admin</option>
+                <option value="editor">editor</option>
+                <option value="member">member</option>
+              </select>
+              <select id="status-filter" onchange="renderUsers()" class="input-ctrl px-3 py-2 rounded-xl text-xs font-mono">
+                <option value="ALL">Status: All</option>
+                <option value="active">active</option>
+                <option value="suspended">suspended</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[#8B1221]/40 text-[10px] font-mono uppercase tracking-wider text-[#C2B6B9]">
+                  <th class="py-2.5 px-3">User</th>
+                  <th class="py-2.5 px-3">Role</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">Joined</th>
+                  <th class="py-2.5 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody" class="text-xs divide-y divide-[#8B1221]/20"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ROLES TAB -->
+        <section id="tab-roles" class="hidden panel p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-2xl bg-[#111111] border border-[#8B1221]/50">
+            <p class="font-display font-bold text-[#FB7185]">admin</p>
+            <p class="text-xs text-[#C2B6B9] mt-1">Full CRUD, role assignment, status toggle, and audit trail.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#111111] border border-[#8B1221]/35">
+            <p class="font-display font-bold text-[#FDA4AF]">editor</p>
+            <p class="text-xs text-[#C2B6B9] mt-1">Create and update member records; delete restricted.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#111111] border border-[#8B1221]/25">
+            <p class="font-display font-bold text-white">member</p>
+            <p class="text-xs text-[#C2B6B9] mt-1">Read-only directory view and own profile updates.</p>
+          </div>
+        </section>
+
+        <!-- CODE SNIPPET TAB (inspired by video_1.mp4 bottom editor) -->
+        <section id="tab-code" class="hidden panel p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono text-[#FB7185]">authMiddleware.js · Session Log</span>
+            <span class="text-[10px] font-mono text-[#C2B6B9]">Express + SQLite3</span>
+          </div>
+          <pre id="code-log" class="font-mono text-xs bg-[#0B0B0B] text-[#FDA4AF] border border-[#8B1221]/40 rounded-xl p-4 overflow-x-auto leading-relaxed"></pre>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Auth Modal (Sign In / Create Account) -->
+  <div id="auth-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="panel w-full max-w-md p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display text-lg font-extrabold text-white">Authentication Gate</h3>
+        <button onclick="toggleAuthModal()" class="text-[#C2B6B9] hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0B0B0B] border border-[#8B1221]/40 mb-4 text-xs font-semibold">
+        <button id="auth-tab-login" onclick="switchAuth('login')" class="py-2 rounded-lg bg-[#8B1221] text-white cursor-pointer">Sign In</button>
+        <button id="auth-tab-reg" onclick="switchAuth('register')" class="py-2 rounded-lg text-[#C2B6B9] cursor-pointer">Register</button>
+      </div>
+      <form onsubmit="submitAuth(event)" class="space-y-3">
+        <div id="auth-name-wrap" class="hidden">
+          <label class="text-[10px] font-mono uppercase text-[#C2B6B9]">Full Name</label>
+          <input id="auth-name" type="text" placeholder="Akshat Pandey" class="input-ctrl w-full mt-1 px-3 py-2 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="text-[10px] font-mono uppercase text-[#C2B6B9]">Email</label>
+          <input id="auth-email" type="email" value="admin@saiket.dev" required class="input-ctrl w-full mt-1 px-3 py-2 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="text-[10px] font-mono uppercase text-[#C2B6B9]">Password</label>
+          <input id="auth-pass" type="password" value="••••••••" required class="input-ctrl w-full mt-1 px-3 py-2 rounded-xl text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#8B1221] hover:bg-[#A61628] text-white font-bold text-xs uppercase tracking-wider cursor-pointer">
+          Continue
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit User Modal -->
+  <div id="user-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="panel w-full max-w-md p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="font-display text-lg font-extrabold text-white">Add User</h3>
+        <button onclick="closeModal()" class="text-[#C2B6B9] hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="saveUser(event)" class="space-y-3">
+        <input id="edit-id" type="hidden" />
+        <div>
+          <label class="text-[10px] font-mono uppercase text-[#C2B6B9]">Full Name</label>
+          <input id="m-name" type="text" required class="input-ctrl w-full mt-1 px-3.5 py-2 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="text-[10px] font-mono uppercase text-[#C2B6B9]">Email</label>
+          <input id="m-email" type="email" required class="input-ctrl w-full mt-1 px-3.5 py-2 rounded-xl text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[10px] font-mono uppercase text-[#C2B6B9]">Role</label>
+            <select id="m-role" class="input-ctrl w-full mt-1 px-3 py-2 rounded-xl text-xs font-mono">
+              <option value="member">member</option>
+              <option value="editor">editor</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[10px] font-mono uppercase text-[#C2B6B9]">Status</label>
+            <select id="m-status" class="input-ctrl w-full mt-1 px-3 py-2 rounded-xl text-xs font-mono">
+              <option value="active">active</option>
+              <option value="suspended">suspended</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-[#0B0B0B] text-[#C2B6B9] text-xs cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#8B1221] text-white font-bold text-xs cursor-pointer">Save User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Three.js 3D Crimson + Jet Black Background -->
+  <script>
+    (function init3D() {
+      const canvas = document.getElementById("bg-3d");
+      if (!window.THREE || !canvas) return;
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 2.1, 8.5);
+
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(1.7, 48, 48),
+        new THREE.MeshBasicMaterial({ color: 0x8B1221, transparent: true, opacity: 0.32 })
+      );
+      orb.position.set(3.4, 1.4, -4.5);
+      scene.add(orb);
+
+      const planeGeo = new THREE.PlaneGeometry(18, 11, 56, 36);
+      planeGeo.rotateX(-Math.PI * 0.42);
+      const pos = planeGeo.attributes.position;
+      const baseY = new Float32Array(pos.count);
+      for (let i = 0; i < pos.count; i++) {
+        const y = Math.sin(pos.getX(i) * 0.55) * 0.55 + Math.cos(pos.getZ(i) * 0.65) * 0.42;
+        pos.setY(i, y);
+        baseY[i] = y;
+      }
+      const wave = new THREE.Mesh(
+        planeGeo,
+        new THREE.MeshBasicMaterial({ color: 0x8B1221, wireframe: true, transparent: true, opacity: 0.25 })
+      );
+      wave.position.set(0, -1.6, -1.5);
+      scene.add(wave);
+
+      const pCount = 220;
+      const pArr = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pArr[i * 3] = (Math.random() - 0.5) * 16;
+        pArr[i * 3 + 1] = (Math.random() - 0.5) * 9;
+        pArr[i * 3 + 2] = (Math.random() - 0.5) * 10 - 2;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pArr, 3));
+      const points = new THREE.Points(
+        pGeo,
+        new THREE.PointsMaterial({ color: 0xE11D48, size: 0.055, transparent: true, opacity: 0.5 })
+      );
+      scene.add(points);
+
+      let mx = 0, my = 0;
+      window.addEventListener("pointermove", (e) => {
+        mx = (e.clientX / window.innerWidth - 0.5) * 2;
+        my = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        for (let i = 0; i < pos.count; i++) {
+          pos.setY(i, baseY[i] + Math.sin(pos.getX(i) * 0.5 + t * 0.9) * 0.22 + Math.cos(pos.getZ(i) * 0.5 + t * 0.7) * 0.18);
+        }
+        pos.needsUpdate = true;
+        orb.position.y = 1.4 + Math.cos(t * 0.45) * 0.35;
+        points.rotation.y = t * 0.03;
+        camera.position.x += (mx * 0.85 - camera.position.x) * 0.03;
+        camera.position.y += (2.1 - my * 0.5 - camera.position.y) * 0.03;
+        camera.lookAt(0, -0.3, -1.5);
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+  </script>
+
+
+  <script>
+    let users = [];
+    let currentUser = null;
+    let logs = ["[init] Connected to SQLite + HttpOnly Auth API"];
+    let authMode = "login";
+
+    function logLine(msg) {
+      logs.unshift(`[${new Date().toISOString().slice(11, 19)}] ${msg}`);
+      const el = document.getElementById("code-log");
+      if (el) el.textContent = logs.join("\n");
+    }
+
+    function setTab(tab) {
+      ["overview", "users", "roles", "code"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`rail-${t}`).classList.toggle("active", t === tab);
+      });
+      const titles = {
+        overview: "Workspace Overview",
+        users: "Users Directory",
+        roles: "Roles & RBAC",
+        code: "Auth + SQLite Snippet"
+      };
+      document.getElementById("page-title").textContent = titles[tab];
+      if (tab === "code") logLine("Viewing session log");
+    }
+
+    function toggleAuthModal() {
+      const m = document.getElementById("auth-modal");
+      m.classList.toggle("hidden"); m.classList.toggle("flex");
+    }
+
+    function switchAuth(mode) {
+      authMode = mode;
+      const isReg = mode === "register";
+      document.getElementById("auth-name-wrap").classList.toggle("hidden", !isReg);
+      document.getElementById("auth-tab-login").className = isReg
+        ? "py-2 rounded-lg text-[#C2B6B9] cursor-pointer"
+        : "py-2 rounded-lg bg-[#8B1221] text-white cursor-pointer";
+      document.getElementById("auth-tab-reg").className = isReg
+        ? "py-2 rounded-lg bg-[#8B1221] text-white cursor-pointer"
+        : "py-2 rounded-lg text-[#C2B6B9] cursor-pointer";
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const payload = {
+        name: document.getElementById("auth-name").value.trim(),
+        email: document.getElementById("auth-email").value.trim(),
+        password: document.getElementById("auth-pass").value
+      };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.message || "Auth failed");
+        logLine(`${endpoint} -> ${res.status} (${data.message})`);
+        return;
+      }
+      currentUser = data.user;
+      document.getElementById("auth-pill-btn").textContent = `Session: ${currentUser.email} (${currentUser.role})`;
+      logLine(`${endpoint} -> ${res.status} OK`);
+      toggleAuthModal();
+      await loadUsers();
+    }
+
+    async function loadUsers() {
+      const meRes = await fetch("/api/auth/me");
+      const meData = await meRes.json();
+      if (!meData.authenticated) {
+        document.getElementById("auth-pill-btn").textContent = "Sign In Required";
+        toggleAuthModal();
+        return;
+      }
+      currentUser = meData.user;
+      document.getElementById("auth-pill-btn").textContent = `Session: ${currentUser.email} (${currentUser.role})`;
+      const res = await fetch("/api/users");
+      const data = await res.json();
+      if (res.ok && data.data) {
+        users = data.data;
+        renderUsers();
+        logLine(`GET /api/users -> 200 OK (${users.length} records)`);
+      }
+    }
+
+    function renderUsers() {
+      const q = (document.getElementById("search-input").value || "").toLowerCase();
+      const role = document.getElementById("role-filter").value;
+      const status = document.getElementById("status-filter").value;
+
+      document.getElementById("kpi-total").textContent = users.length;
+      document.getElementById("member-pill").textContent = users.length;
+      document.getElementById("kpi-admins").textContent = users.filter(u => u.role === "admin").length;
+      document.getElementById("kpi-active").textContent = users.filter(u => u.status === "active").length;
+      document.getElementById("kpi-suspended").textContent = users.filter(u => u.status === "suspended").length;
+
+      document.getElementById("overview-cards").innerHTML = users.slice(0, 4).map(u => `
+        <div class="p-3.5 rounded-2xl bg-[#111111] border border-[#8B1221]/30">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white truncate">${u.name}</span>
+            <span class="text-[10px] font-mono text-[#FB7185]">${u.role}</span>
+          </div>
+          <p class="text-[11px] font-mono text-[#C2B6B9] truncate mt-1">${u.email}</p>
+        </div>
+      `).join("");
+
+      const filtered = users.filter(u =>
+        (!q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) &&
+        (role === "ALL" || u.role === role) &&
+        (status === "ALL" || u.status === status)
+      );
+
+      document.getElementById("users-tbody").innerHTML = filtered.map(u => `
+        <tr class="hover:bg-[#8B1221]/15 transition">
+          <td class="py-3 px-3">
+            <p class="font-semibold text-white">${u.name}</p>
+            <p class="font-mono text-[11px] text-[#C2B6B9]">${u.email}</p>
+          </td>
+          <td class="py-3 px-3 font-mono">
+            <span class="px-2 py-0.5 rounded-md bg-[#0B0B0B] text-[#FB7185] border border-[#8B1221]/40">${u.role}</span>
+          </td>
+          <td class="py-3 px-3 font-mono">
+            <span class="px-2 py-0.5 rounded-md ${u.status === "active" ? "bg-[#8B1221]/35 text-white border border-[#E11D48]/45" : "bg-rose-500/20 text-rose-200 border border-rose-400/35"}">${u.status}</span>
+          </td>
+          <td class="py-3 px-3 font-mono text-[#C2B6B9]">${String(u.created_at || "").slice(0, 10)}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
+            <button onclick="openModal(${u.id})" class="px-2.5 py-1 rounded-lg bg-[#111111] hover:bg-[#8B1221]/35 text-white cursor-pointer">Edit</button>
+            <button onclick="toggleStatus(${u.id})" class="px-2.5 py-1 rounded-lg bg-[#8B1221]/25 hover:bg-[#8B1221]/40 text-[#FDA4AF] cursor-pointer">Toggle</button>
+            <button onclick="deleteUser(${u.id})" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 cursor-pointer">Delete</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" class="py-8 text-center text-[#C2B6B9]">No matching users.</td></tr>`;
+    }
+
+    function openModal(id) {
+      const m = document.getElementById("user-modal");
+      m.classList.remove("hidden"); m.classList.add("flex");
+      if (id) {
+        const u = users.find(x => x.id === id);
+        document.getElementById("modal-title").textContent = "Edit User";
+        document.getElementById("edit-id").value = u.id;
+        document.getElementById("m-name").value = u.name;
+        document.getElementById("m-email").value = u.email;
+        document.getElementById("m-role").value = u.role;
+        document.getElementById("m-status").value = u.status;
+      } else {
+        document.getElementById("modal-title").textContent = "Add User";
+        document.getElementById("edit-id").value = "";
+        document.getElementById("m-name").value = "";
+        document.getElementById("m-email").value = "";
+        document.getElementById("m-role").value = "member";
+        document.getElementById("m-status").value = "active";
+      }
+    }
+
+    function closeModal() {
+      const m = document.getElementById("user-modal");
+      m.classList.add("hidden"); m.classList.remove("flex");
+    }
+
+    async function saveUser(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById("edit-id").value);
+      const payload = {
+        name: document.getElementById("m-name").value.trim(),
+        email: document.getElementById("m-email").value.trim().toLowerCase(),
+        role: document.getElementById("m-role").value,
+        status: document.getElementById("m-status").value
+      };
+      const res = await fetch(id ? `/api/users/${id}` : "/api/users", {
+        method: id ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.message || "Save failed");
+      logLine(`${id ? "PUT" : "POST"} /api/users -> ${res.status}`);
+      closeModal();
+      await loadUsers();
+    }
+
+    async function toggleStatus(id) {
+      const u = users.find(x => x.id === id);
+      if (!u) return;
+      const nextStatus = u.status === "active" ? "suspended" : "active";
+      const res = await fetch(`/api/users/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.message || "Status update failed");
+      logLine(`PUT /api/users/${id} -> ${res.status}`);
+      await loadUsers();
+    }
+
+    async function deleteUser(id) {
+      const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) return alert(data.message || "Delete failed");
+      logLine(`DELETE /api/users/${id} -> ${res.status}`);
+      await loadUsers();
+    }
+
+    loadUsers();
+  </script>
+
+</body>
+</html>

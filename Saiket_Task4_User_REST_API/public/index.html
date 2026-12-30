@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task 4 · User REST API Tester — SaiKet Systems</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #070B14;
+      --card: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.18);
+      --cyan: #22D3EE;
+      --emerald: #34D399;
+      --amber: #FBBF24;
+      --rose: #FB7185;
+    }
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(34, 211, 238, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 82%, rgba(52, 211, 153, 0.12), transparent 38%),
+        var(--bg);
+      color: #F8FAFC;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+    }
+    .font-display { font-family: 'Space Grotesk', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .glass {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .input-dark {
+      background: rgba(7, 11, 20, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #F8FAFC;
+      outline: none;
+    }
+    .input-dark:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
+    }
+  </style>
+</head>
+<body class="p-4 sm:p-8">
+  <div class="max-w-5xl mx-auto">
+    <!-- Header -->
+    <header class="glass rounded-3xl p-6 sm:p-8 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-cyan-300 font-semibold mb-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>SaiKet Systems · Task 4 · Node.js + Express</span>
+        </div>
+        <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight">
+          User CRUD <span class="text-cyan-400">REST API.</span>
+        </h1>
+        <p class="text-sm text-slate-400 mt-1.5">
+          Interactive API console to test GET, POST, PUT, and DELETE endpoints in real time.
+        </p>
+      </div>
+      <div class="font-mono text-xs bg-slate-900/90 border border-slate-700/70 rounded-2xl px-4 py-3 text-slate-300">
+        <div>BASE URL: <span class="text-emerald-400">http://127.0.0.1:3000</span></div>
+        <div class="mt-1">STATUS: <span id="server-status" class="text-amber-400">Checking...</span></div>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Controls -->
+      <section class="lg:col-span-5 space-y-5">
+        <!-- Quick Actions -->
+        <div class="glass rounded-2xl p-5">
+          <h2 class="font-display text-sm uppercase tracking-widest text-slate-300 mb-3">Quick Read Endpoints</h2>
+          <div class="flex flex-col gap-2.5">
+            <button onclick="apiCall('GET', '/users')" class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 transition cursor-pointer">
+              <span class="font-mono text-xs"><span class="text-emerald-400 font-semibold mr-2">GET</span>/users</span>
+              <span class="text-[11px] text-slate-400">Fetch All</span>
+            </button>
+            <div class="flex gap-2">
+              <input id="get-id" type="number" min="1" value="1" class="input-dark w-20 px-3 py-2 rounded-xl font-mono text-xs" placeholder="ID" />
+              <button onclick="apiCall('GET', '/users/' + (document.getElementById('get-id').value || 1))" class="flex-1 flex items-center justify-between px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 transition cursor-pointer">
+                <span class="font-mono text-xs"><span class="text-emerald-400 font-semibold mr-2">GET</span>/users/:id</span>
+                <span class="text-[11px] text-slate-400">By ID</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Create / Update Form -->
+        <div class="glass rounded-2xl p-5">
+          <h2 class="font-display text-sm uppercase tracking-widest text-slate-300 mb-3">Create / Update User</h2>
+          <div class="space-y-3">
+            <input id="user-id" type="number" min="1" placeholder="User ID (only for PUT / DELETE)" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-xs font-mono" />
+            <input id="user-name" type="text" placeholder="Full Name (e.g. Rohan Kumar)" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            <input id="user-email" type="email" placeholder="Email (e.g. rohan@saiket.dev)" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            <input id="user-role" type="text" placeholder="Role (e.g. Backend Intern)" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <button onclick="createUser()" class="py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs uppercase tracking-wider transition cursor-pointer">
+                POST
+              </button>
+              <button onclick="updateUser()" class="py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs uppercase tracking-wider transition cursor-pointer">
+                PUT
+              </button>
+              <button onclick="deleteUser()" class="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs uppercase tracking-wider transition cursor-pointer">
+                DELETE
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Live Users + JSON Response -->
+      <section class="lg:col-span-7 space-y-5">
+        <!-- Live Users Table -->
+        <div class="glass rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display text-sm uppercase tracking-widest text-slate-300">Active Users</h2>
+            <span id="user-count" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/30">0 users</span>
+          </div>
+          <div id="users-list" class="space-y-2.5 max-h-56 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- JSON Response Viewer -->
+        <div class="glass rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display text-sm uppercase tracking-widest text-slate-300">JSON Response</h2>
+            <span id="http-badge" class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">READY</span>
+          </div>
+          <pre id="json-output" class="font-mono text-xs bg-slate-950/90 border border-slate-800 rounded-xl p-4 overflow-x-auto max-h-60 text-emerald-300 leading-relaxed">{
+  "message": "Click any endpoint button to see live API response."
+}</pre>
+        </div>
+      </section>
+    </div>
+
+    <footer class="mt-6 text-center text-[11px] uppercase tracking-[0.18em] text-slate-500">
+      © 2026 Akshat Pandey · SaiKet Systems Internship · Task 4
+    </footer>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById("server-status");
+    const usersListEl = document.getElementById("users-list");
+    const userCountEl = document.getElementById("user-count");
+    const jsonOutputEl = document.getElementById("json-output");
+    const httpBadgeEl = document.getElementById("http-badge");
+
+    async function apiCall(method, url, body = null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body) opts.body = JSON.stringify(body);
+      try {
+        const res = await fetch(url, opts);
+        const data = await res.json();
+        httpBadgeEl.textContent = `${res.status} ${res.statusText || ""}`.trim();
+        httpBadgeEl.className = "font-mono text-[11px] px-2.5 py-0.5 rounded-full border " + (
+          res.ok ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30" : "bg-rose-500/15 text-rose-300 border-rose-400/30"
+        );
+        jsonOutputEl.textContent = JSON.stringify(data, null, 2);
+        statusEl.textContent = "LIVE";
+        statusEl.className = "text-emerald-400";
+        if (url === "/users" && method === "GET" && data.data) {
+          renderUsers(data.data);
+        } else if (res.ok && method !== "GET") {
+          await refreshUsers();
+        }
+      } catch (err) {
+        statusEl.textContent = "OFFLINE (run node server.js)";
+        statusEl.className = "text-rose-400";
+        jsonOutputEl.textContent = JSON.stringify({ error: "Cannot reach backend server. Start it with: node server.js" }, null, 2);
+      }
+    }
+
+    async function refreshUsers() {
+      try {
+        const res = await fetch("/users");
+        const data = await res.json();
+        if (data.data) renderUsers(data.data);
+        statusEl.textContent = "LIVE";
+        statusEl.className = "text-emerald-400";
+      } catch {
+        statusEl.textContent = "OFFLINE (run node server.js)";
+        statusEl.className = "text-rose-400";
+      }
+    }
+
+    function renderUsers(list) {
+      userCountEl.textContent = `${list.length} user${list.length === 1 ? "" : "s"}`;
+      if (!list.length) {
+        usersListEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">No users found.</div>`;
+        return;
+      }
+      usersListEl.innerHTML = list.map(u => `
+        <div onclick="fillForm(${u.id}, '${u.name.replace(/'/g, "\\'")}', '${u.email.replace(/'/g, "\\'")}', '${(u.role || '').replace(/'/g, "\\'")}')"
+             class="flex items-center justify-between bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800 rounded-xl px-4 py-2.5 cursor-pointer transition">
+          <div>
+            <div class="text-sm font-medium text-white">${u.name} <span class="font-mono text-[10px] text-cyan-400 ml-1">#${u.id}</span></div>
+            <div class="text-xs text-slate-400 font-mono">${u.email}</div>
+          </div>
+          <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${u.role}</span>
+        </div>
+      `).join("");
+    }
+
+    function fillForm(id, name, email, role) {
+      document.getElementById("user-id").value = id;
+      document.getElementById("get-id").value = id;
+      document.getElementById("user-name").value = name;
+      document.getElementById("user-email").value = email;
+      document.getElementById("user-role").value = role;
+    }
+
+    function createUser() {
+      apiCall("POST", "/users", {
+        name: document.getElementById("user-name").value,
+        email: document.getElementById("user-email").value,
+        role: document.getElementById("user-role").value
+      });
+    }
+
+    function updateUser() {
+      const id = document.getElementById("user-id").value;
+      if (!id) return alert("Enter User ID first (or click a user card).");
+      apiCall("PUT", `/users/${id}`, {
+        name: document.getElementById("user-name").value,
+        email: document.getElementById("user-email").value,
+        role: document.getElementById("user-role").value
+      });
+    }
+
+    function deleteUser() {
+      const id = document.getElementById("user-id").value;
+      if (!id) return alert("Enter User ID first (or click a user card).");
+      apiCall("DELETE", `/users/${id}`);
+    }
+
+    refreshUsers();
+  </script>
+</body>
+</html>

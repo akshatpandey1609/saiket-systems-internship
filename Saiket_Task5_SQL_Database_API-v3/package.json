@@ -1,0 +1,16 @@
+{
+  "name": "saiket-task5-sql-database-api",
+  "version": "1.0.0",
+  "description": "SaiKet Systems Internship Task 5 - Database Integration (Node.js + Express + SQLite3)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "author": "Akshat Pandey",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2",
+    "sqlite3": "^5.1.7"
+  }
+}

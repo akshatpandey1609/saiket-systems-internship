@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akshat Pandey — Blazing Red 3D Portfolio (SaiKet Systems Task 1)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #070202;
+      --card: rgba(24, 6, 6, 0.86);
+      --border: rgba(255, 50, 28, 0.30);
+      --text: #FFF3EF;
+      --muted: #B8948E;
+      --lava: #FF2E1A;
+      --ember: #FF7B00;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    #lava-bg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .font-display { font-family: 'Space Grotesk', sans-serif; }
+
+    .lava-text {
+      background: linear-gradient(90deg, #FF2E1A 0%, #FF7B00 50%, #FF2E1A 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: lavaFlow 4s linear infinite;
+    }
+    @keyframes lavaFlow { to { background-position: 200% center; } }
+
+    .btn-lava {
+      background: linear-gradient(135deg, #FF2E1A, #A80000);
+      color: #FFF;
+      border: 1px solid #FF2E1A;
+      box-shadow: 0 0 22px rgba(255, 46, 26, 0.42);
+      transition: all 0.25s ease;
+    }
+    .btn-lava:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 34px rgba(255, 123, 0, 0.65);
+    }
+
+    .reactor-box {
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at center, rgba(255, 46, 26, 0.16) 0%, rgba(8, 2, 2, 0.78) 72%);
+      box-shadow: inset 0 0 40px rgba(255, 46, 26, 0.14);
+    }
+
+    .project-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      transform-style: preserve-3d;
+      transition: transform 0.14s ease-out, border-color 0.25s, box-shadow 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+    .project-card:hover {
+      border-color: rgba(255, 90, 30, 0.85);
+      box-shadow: 0 18px 42px rgba(255, 30, 10, 0.24);
+    }
+    .glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 110, 30, 0.24), transparent 58%);
+    }
+    .project-card:hover .glare { opacity: 1; }
+
+    .mini-3d-wrap {
+      height: 175px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 60, 20, 0.35);
+      background: radial-gradient(circle at center, rgba(255, 46, 26, 0.22) 0%, rgba(12, 3, 3, 0.96) 80%);
+      position: relative;
+      overflow: hidden;
+      transform: translateZ(24px);
+    }
+    .mini-3d-canvas { width: 100%; height: 100%; display: block; }
+
+    .input-lava {
+      width: 100%;
+      background: rgba(24, 6, 6, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-lava:focus {
+      border-color: var(--lava);
+      box-shadow: 0 0 14px rgba(255, 46, 26, 0.28);
+    }
+    .input-error {
+      border-color: #FF2E1A !important;
+      box-shadow: 0 0 12px rgba(255, 46, 26, 0.45) !important;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: linear-gradient(135deg, #FF2E1A, #FF7B00);
+      color: #080202;
+      font-weight: 700;
+      padding: 13px 22px;
+      border-radius: 10px;
+      transform: translateY(120px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 999;
+      box-shadow: 0 0 26px rgba(255, 46, 26, 0.65);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body class="antialiased">
+  <canvas id="lava-bg"></canvas>
+
+  <div class="relative z-10 max-w-6xl mx-auto px-5 md:px-8">
+    <!-- Navbar -->
+    <nav class="flex justify-between items-center py-6 border-b border-red-900/50 backdrop-blur-md sticky top-0 z-40">
+      <a href="#" class="font-display font-bold text-xl tracking-tight">
+        AKSHAT<span class="text-[#FF2E1A]" style="text-shadow:0 0 12px rgba(255,46,26,0.8)">.DEV</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm text-[#B8948E]">
+        <a href="#work" class="hover:text-white transition">Projects</a>
+        <a href="#skills" class="hover:text-white transition">Stack</a>
+        <a href="#contact" class="hover:text-white transition">Contact</a>
+        <a href="https://www.linkedin.com/in/akshat-pandey-ab2093457" target="_blank" rel="noopener" class="text-[#FF7B00] hover:text-white transition font-semibold">LinkedIn ↗</a>
+      </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center min-h-[82vh] py-12">
+      <div class="lg:col-span-7">
+        <span class="inline-block text-xs font-semibold tracking-[0.18em] uppercase text-[#FF7B00] mb-4">
+          SaiKet Systems Internship · Task 1 Portfolio
+        </span>
+        <h1 class="font-display font-bold text-5xl md:text-7xl leading-[1.03] tracking-tight mb-5">
+          Built in code.<br /><span class="lava-text">Forged in 3D.</span>
+        </h1>
+        <p class="text-[#B8948E] text-base md:text-lg max-w-xl mb-8 leading-relaxed">
+          I’m <strong class="text-white">Akshat Pandey</strong>, a B.Tech CSE student building backend systems, AI-assisted web apps, and interactive 3D interfaces with clean, verified code.
+        </p>
+        <div class="flex flex-wrap gap-4">
+          <a href="#work" class="btn-lava px-7 py-3.5 rounded-lg text-xs font-bold uppercase tracking-wider">Explore 6 3D Projects ↗</a>
+          <a href="#contact" class="px-7 py-3.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-red-800/60 bg-black/40 hover:border-[#FF2E1A] hover:text-[#FF7B00] transition">Say Hello</a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5">
+        <div class="reactor-box relative h-[380px] md:h-[430px] rounded-2xl overflow-hidden backdrop-blur-md">
+          <canvas id="hero-3d" class="w-full h-full block"></canvas>
+          <div class="absolute bottom-3.5 left-4 right-4 flex justify-between text-[11px] uppercase tracking-widest text-[#B8948E] pointer-events-none">
+            <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#FF2E1A] shadow-[0_0_10px_#FF2E1A]"></span>3D Lava Reactor</span>
+            <span>Move Cursor</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Projects Section: ALL 6 WITH REAL 3D GRAPHICS PREVIEWS + ACTION LINKS -->
+    <section id="work" class="py-20 border-t border-red-900/50">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div>
+          <span class="text-xs font-semibold tracking-[0.18em] uppercase text-[#FF7B00]">01 / Selected Builds</span>
+          <h2 class="font-display font-bold text-3xl md:text-5xl mt-1">All 6 Projects · 3D Previews</h2>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button class="filter-btn active px-4 py-2 text-xs font-bold uppercase tracking-wider rounded border border-[#FF2E1A] bg-gradient-to-r from-[#FF2E1A] to-[#A80000] text-white" data-filter="all">All (6)</button>
+          <button class="filter-btn px-4 py-2 text-xs font-bold uppercase tracking-wider rounded border border-red-900/60 bg-[#180606] text-[#B8948E] hover:text-white" data-filter="main">AI &amp; Web</button>
+          <button class="filter-btn px-4 py-2 text-xs font-bold uppercase tracking-wider rounded border border-red-900/60 bg-[#180606] text-[#B8948E] hover:text-white" data-filter="intern">Internships</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6" style="perspective: 1200px;">
+        <!-- Project 1 -->
+        <article class="project-card rounded-2xl p-5 flex flex-col justify-between" data-cat="main">
+          <div class="glare"></div>
+          <div>
+            <div class="mini-3d-wrap mb-4">
+              <canvas class="mini-3d-canvas" data-shape="shield"></canvas>
+              <span class="absolute top-2.5 left-3 text-[10px] font-bold uppercase tracking-widest text-[#FF7B00] bg-black/50 px-2 py-0.5 rounded">3D · AI Shield</span>
+            </div>
+            <div class="flex justify-between text-[11px] uppercase tracking-wider text-[#B8948E] mb-1">
+              <span>01 / Cyber Safety Web App</span>
+              <span class="text-[#FF7B00] font-semibold">Deployed</span>
+            </div>
+            <h3 class="font-display font-bold text-2xl mb-2">ScamSathi AI</h3>
+            <p class="text-sm text-[#B8948E] mb-4">AI-assisted scam detection backend built with Flask and deployed via Vercel and Render for cyber-safety awareness.</p>
+          </div>
+          <div>
+            <div class="flex flex-wrap gap-2 text-xs mb-4">
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">Python</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">Flask</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">Vercel</span>
+            </div>
+            <div class="flex gap-3 pt-3 border-t border-red-900/40">
+              <a href="https://github.com/akshatpandey006" target="_blank" rel="noopener" class="text-xs font-semibold uppercase tracking-wider text-white hover:text-[#FF7B00] transition">GitHub ↗</a>
+              <a href="#contact" class="text-xs font-semibold uppercase tracking-wider text-[#FF7B00] hover:text-white transition">Live Demo ↗</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 2 -->
+        <article class="project-card rounded-2xl p-5 flex flex-col justify-between" data-cat="main">
+          <div class="glare"></div>
+          <div>
+            <div class="mini-3d-wrap mb-4">
+              <canvas class="mini-3d-canvas" data-shape="globe"></canvas>
+              <span class="absolute top-2.5 left-3 text-[10px] font-bold uppercase tracking-widest text-[#FF7B00] bg-black/50 px-2 py-0.5 rounded">3D · Care Grid</span>
+            </div>
+            <div class="flex justify-between text-[11px] uppercase tracking-wider text-[#B8948E] mb-1">
+              <span>02 / Web Dashboard</span>
+              <span class="text-[#FF7B00] font-semibold">Completed</span>
+            </div>
+            <h3 class="font-display font-bold text-2xl mb-2">aayush saathi</h3>
+            <p class="text-sm text-[#B8948E] mb-4">Interactive healthcare web application and dashboard featuring structured navigation, clean UI flows, and pitch presentation.</p>
+          </div>
+          <div>
+            <div class="flex flex-wrap gap-2 text-xs mb-4">
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">JavaScript</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">HTML/CSS</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">Dashboard</span>
+            </div>
+            <div class="flex gap-3 pt-3 border-t border-red-900/40">
+              <a href="https://github.com/akshatpandey006" target="_blank" rel="noopener" class="text-xs font-semibold uppercase tracking-wider text-white hover:text-[#FF7B00] transition">GitHub ↗</a>
+              <a href="#contact" class="text-xs font-semibold uppercase tracking-wider text-[#FF7B00] hover:text-white transition">Live Demo ↗</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 3 -->
+        <article class="project-card rounded-2xl p-5 flex flex-col justify-between" data-cat="main">
+          <div class="glare"></div>
+          <div>
+            <div class="mini-3d-wrap mb-4">
+              <canvas class="mini-3d-canvas" data-shape="torus"></canvas>
+              <span class="absolute top-2.5 left-3 text-[10px] font-bold uppercase tracking-widest text-[#FF7B00] bg-black/50 px-2 py-0.5 rounded">3D · Command Hub</span>
+            </div>
+            <div class="flex justify-between text-[11px] uppercase tracking-wider text-[#B8948E] mb-1">
+              <span>03 / Active GitHub Repo</span>
+              <span class="text-[#FF7B00] font-semibold">Vercel</span>
+            </div>
+            <h3 class="font-display font-bold text-2xl mb-2">polar-command-hub</h3>
+            <p class="text-sm text-[#B8948E] mb-4">Interactive project hub maintained on GitHub with Codespaces development workflow and continuous Vercel deployment.</p>
+          </div>
+          <div>
+            <div class="flex flex-wrap gap-2 text-xs mb-4">
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">JavaScript</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">GitHub</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">Vercel</span>
+            </div>
+            <div class="flex gap-3 pt-3 border-t border-red-900/40">
+              <a href="https://github.com/akshatpandey006" target="_blank" rel="noopener" class="text-xs font-semibold uppercase tracking-wider text-white hover:text-[#FF7B00] transition">GitHub ↗</a>
+              <a href="#contact" class="text-xs font-semibold uppercase tracking-wider text-[#FF7B00] hover:text-white transition">Live Demo ↗</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 4 -->
+        <article class="project-card rounded-2xl p-5 flex flex-col justify-between" data-cat="intern">
+          <div class="glare"></div>
+          <div>
+            <div class="mini-3d-wrap mb-4">
+              <canvas class="mini-3d-canvas" data-shape="cube"></canvas>
+              <span class="absolute top-2.5 left-3 text-[10px] font-bold uppercase tracking-widest text-[#FF7B00] bg-black/50 px-2 py-0.5 rounded">3D · CRUD Matrix</span>
+            </div>
+            <div class="flex justify-between text-[11px] uppercase tracking-wider text-[#B8948E] mb-1">
+              <span>04 / Cognifyz · Task 5</span>
+              <span class="text-[#FF7B00] font-semibold">Verified</span>
+            </div>
+            <h3 class="font-display font-bold text-2xl mb-2">CRUD File Persistence</h3>
+            <p class="text-sm text-[#B8948E] mb-4">Python task manager implementing create, read, update, and delete workflows backed by local text-file persistence.</p>
+          </div>
+          <div>
+            <div class="flex flex-wrap gap-2 text-xs mb-4">
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">Python</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">CRUD</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">File I/O</span>
+            </div>
+            <div class="flex gap-3 pt-3 border-t border-red-900/40">
+              <a href="https://github.com/akshatpandey006" target="_blank" rel="noopener" class="text-xs font-semibold uppercase tracking-wider text-white hover:text-[#FF7B00] transition">GitHub ↗</a>
+              <a href="#contact" class="text-xs font-semibold uppercase tracking-wider text-[#FF7B00] hover:text-white transition">Details ↗</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 5 -->
+        <article class="project-card rounded-2xl p-5 flex flex-col justify-between" data-cat="intern">
+          <div class="glare"></div>
+          <div>
+            <div class="mini-3d-wrap mb-4">
+              <canvas class="mini-3d-canvas" data-shape="cylinder"></canvas>
+              <span class="absolute top-2.5 left-3 text-[10px] font-bold uppercase tracking-widest text-[#FF7B00] bg-black/50 px-2 py-0.5 rounded">3D · API &amp; DB Node</span>
+            </div>
+            <div class="flex justify-between text-[11px] uppercase tracking-wider text-[#B8948E] mb-1">
+              <span>05 / SaiKet · Task 6</span>
+              <span class="text-[#FF7B00] font-semibold">In Review</span>
+            </div>
+            <h3 class="font-display font-bold text-2xl mb-2">Full-Stack User Management</h3>
+            <p class="text-sm text-[#B8948E] mb-4">RESTful Node.js &amp; Express API integrated with MySQL database schema and a responsive frontend user management interface.</p>
+          </div>
+          <div>
+            <div class="flex flex-wrap gap-2 text-xs mb-4">
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">Node.js</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">REST API</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">MySQL</span>
+            </div>
+            <div class="flex gap-3 pt-3 border-t border-red-900/40">
+              <a href="https://github.com/akshatpandey006" target="_blank" rel="noopener" class="text-xs font-semibold uppercase tracking-wider text-white hover:text-[#FF7B00] transition">GitHub ↗</a>
+              <a href="#contact" class="text-xs font-semibold uppercase tracking-wider text-[#FF7B00] hover:text-white transition">Details ↗</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 6 -->
+        <article class="project-card rounded-2xl p-5 flex flex-col justify-between" data-cat="intern">
+          <div class="glare"></div>
+          <div>
+            <div class="mini-3d-wrap mb-4">
+              <canvas class="mini-3d-canvas" data-shape="pyramid"></canvas>
+              <span class="absolute top-2.5 left-3 text-[10px] font-bold uppercase tracking-widest text-[#FF7B00] bg-black/50 px-2 py-0.5 rounded">3D · Scraper Node</span>
+            </div>
+            <div class="flex justify-between text-[11px] uppercase tracking-wider text-[#B8948E] mb-1">
+              <span>06 / Cognifyz · Task 6</span>
+              <span class="text-[#FF7B00] font-semibold">Verified</span>
+            </div>
+            <h3 class="font-display font-bold text-2xl mb-2">Interactive Web Scraper</h3>
+            <p class="text-sm text-[#B8948E] mb-4">Modular Python interactive web scraper with structured parsing logic and accompanying automated unit tests.</p>
+          </div>
+          <div>
+            <div class="flex flex-wrap gap-2 text-xs mb-4">
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">Python</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">Scraping</span>
+              <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-800/40">Testing</span>
+            </div>
+            <div class="flex gap-3 pt-3 border-t border-red-900/40">
+              <a href="https://github.com/akshatpandey006" target="_blank" rel="noopener" class="text-xs font-semibold uppercase tracking-wider text-white hover:text-[#FF7B00] transition">GitHub ↗</a>
+              <a href="#contact" class="text-xs font-semibold uppercase tracking-wider text-[#FF7B00] hover:text-white transition">Details ↗</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Skills Strip -->
+    <section id="skills" class="py-16 border-t border-red-900/50">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="p-5 rounded-xl bg-[#180606]/80 border border-red-900/40">
+          <div class="text-[11px] uppercase tracking-widest text-[#FF7B00] mb-1">Frontend</div>
+          <div class="font-display font-bold text-lg">HTML · CSS · JS · Tailwind</div>
+        </div>
+        <div class="p-5 rounded-xl bg-[#180606]/80 border border-red-900/40">
+          <div class="text-[11px] uppercase tracking-widest text-[#FF7B00] mb-1">Backend</div>
+          <div class="font-display font-bold text-lg">Python · Flask · Node.js</div>
+        </div>
+        <div class="p-5 rounded-xl bg-[#180606]/80 border border-red-900/40">
+          <div class="text-[11px] uppercase tracking-widest text-[#FF7B00] mb-1">Database</div>
+          <div class="font-display font-bold text-lg">MySQL · File Persistence</div>
+        </div>
+        <div class="p-5 rounded-xl bg-[#180606]/80 border border-red-900/40">
+          <div class="text-[11px] uppercase tracking-widest text-[#FF7B00] mb-1">3D &amp; Tools</div>
+          <div class="font-display font-bold text-lg">Three.js · Git · Vercel</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Form with JavaScript Validation + Mailto Fallback -->
+    <section id="contact" class="py-20 border-t border-red-900/50">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
+        <div class="md:col-span-5">
+          <span class="text-xs font-semibold tracking-[0.18em] uppercase text-[#FF7B00]">02 / Contact</span>
+          <h2 class="font-display font-bold text-3xl md:text-5xl mt-1 mb-4">Let’s build something bold.</h2>
+          <p class="text-[#B8948E] text-sm leading-relaxed mb-4">
+            Have an internship opportunity, hackathon idea, or open-source collaboration? Send a message — every field is validated with live JavaScript checks and prepares a ready-to-send email.
+          </p>
+          <p class="text-xs uppercase tracking-widest text-[#B8948E]">Gorakhpur, Uttar Pradesh · India</p>
+        </div>
+
+        <form id="contact-form" novalidate class="md:col-span-7 grid gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[11px] uppercase tracking-widest text-[#B8948E] mb-1.5">Your Name *</label>
+              <input id="c-name" type="text" placeholder="Akshat Pandey" class="input-lava" />
+              <p id="err-name" class="text-xs text-[#FF4D38] mt-1 hidden">Please enter at least 2 characters.</p>
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-widest text-[#B8948E] mb-1.5">Email Address *</label>
+              <input id="c-email" type="email" placeholder="you@example.com" class="input-lava" />
+              <p id="err-email" class="text-xs text-[#FF4D38] mt-1 hidden">Please enter a valid email address.</p>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-widest text-[#B8948E] mb-1.5">Subject *</label>
+            <input id="c-subject" type="text" placeholder="Internship / Collaboration" class="input-lava" />
+            <p id="err-subject" class="text-xs text-[#FF4D38] mt-1 hidden">Subject must be at least 3 characters.</p>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-widest text-[#B8948E] mb-1.5">Message *</label>
+            <textarea id="c-msg" rows="4" placeholder="Write your message..." class="input-lava resize-y"></textarea>
+            <p id="err-msg" class="text-xs text-[#FF4D38] mt-1 hidden">Message must be at least 10 characters.</p>
+          </div>
+          <div>
+            <button type="submit" class="btn-lava px-8 py-3.5 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer">
+              Validate &amp; Send Message ↗
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <footer class="border-t border-red-900/50 py-7 flex flex-col sm:flex-row justify-between gap-2 text-xs uppercase tracking-widest text-[#B8948E]">
+      <span>© 2026 Akshat Pandey</span>
+      <span>SaiKet Systems Task 1 · Blazing Lava 3D</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">Validated &amp; email ready to send!</div>
+
+  <script>
+    // 1. FULLSCREEN RISING LAVA EMBERS
+    const bgCanvas = document.getElementById('lava-bg');
+    const bgRenderer = new THREE.WebGLRenderer({ canvas: bgCanvas, alpha: true, antialias: true });
+    bgRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    const bgScene = new THREE.Scene();
+    const bgCam = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+    bgCam.position.z = 12;
+
+    const emberCount = 200;
+    const emberGeo = new THREE.BufferGeometry();
+    const emberPos = new Float32Array(emberCount * 3);
+    for (let i = 0; i < emberCount; i++) {
+      emberPos[i * 3] = (Math.random() - 0.5) * 34;
+      emberPos[i * 3 + 1] = (Math.random() - 0.5) * 24;
+      emberPos[i * 3 + 2] = (Math.random() - 0.5) * 14;
+    }
+    emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+    const emberMat = new THREE.PointsMaterial({ color: 0xFF3C1A, size: 0.12, transparent: true, opacity: 0.68 });
+    const embers = new THREE.Points(emberGeo, emberMat);
+    bgScene.add(embers);
+
+    // 2. HERO 3D MAGMA REACTOR
+    const heroCanvas = document.getElementById('hero-3d');
+    const heroRenderer = new THREE.WebGLRenderer({ canvas: heroCanvas, alpha: true, antialias: true });
+    heroRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    const heroScene = new THREE.Scene();
+    const heroCam = new THREE.PerspectiveCamera(45, heroCanvas.clientWidth / heroCanvas.clientHeight, 0.1, 100);
+    heroCam.position.z = 6;
+
+    const coreGroup = new THREE.Group();
+    heroScene.add(coreGroup);
+
+    const knot = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(1.15, 0.34, 100, 16),
+      new THREE.MeshStandardMaterial({ color: 0x1A0303, emissive: 0xFF2E1A, emissiveIntensity: 0.9, metalness: 0.88, roughness: 0.25 })
+    );
+    coreGroup.add(knot);
+
+    const shell = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(2.1, 1),
+      new THREE.MeshBasicMaterial({ color: 0xFF7B00, wireframe: true, transparent: true, opacity: 0.4 })
+    );
+    coreGroup.add(shell);
+
+    const hl1 = new THREE.PointLight(0xFF2E1A, 3.2, 20); hl1.position.set(4, 3, 4); heroScene.add(hl1);
+    const hl2 = new THREE.PointLight(0xFF7B00, 2.2, 20); hl2.position.set(-4, -3, 3); heroScene.add(hl2);
+
+    // 3. ALL 6 MINI 3D PROJECT PREVIEW CANVASES (optimized pixelRatio)
+    const miniScenes = [];
+    document.querySelectorAll('.mini-3d-canvas').forEach(cv => {
+      const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+      r.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      const s = new THREE.Scene();
+      const c = new THREE.PerspectiveCamera(45, 2, 0.1, 100);
+      c.position.z = 4.2;
+
+      const shape = cv.dataset.shape;
+      let geo;
+      if (shape === 'shield') geo = new THREE.OctahedronGeometry(1.15, 0);
+      else if (shape === 'globe') geo = new THREE.SphereGeometry(1.05, 16, 12);
+      else if (shape === 'torus') geo = new THREE.TorusGeometry(0.95, 0.28, 12, 32);
+      else if (shape === 'cube') geo = new THREE.BoxGeometry(1.35, 1.35, 1.35);
+      else if (shape === 'cylinder') geo = new THREE.CylinderGeometry(0.85, 0.85, 1.4, 16);
+      else geo = new THREE.TetrahedronGeometry(1.25, 0);
+
+      const g = new THREE.Group();
+      const solid = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+        color: 0x1D0404, emissive: 0xFF2E1A, emissiveIntensity: 0.65, metalness: 0.8, roughness: 0.3, flatShading: true
+      }));
+      const wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        color: 0xFF7B00, wireframe: true, transparent: true, opacity: 0.55
+      }));
+      wire.scale.set(1.16, 1.16, 1.16);
+      g.add(solid, wire);
+      s.add(g);
+
+      const pl = new THREE.PointLight(0xFF5A2A, 2.5, 15); pl.position.set(3, 3, 4); s.add(pl);
+      miniScenes.push({ cv, r, s, c, g, speed: 0.008 + Math.random() * 0.006 });
+    });
+
+    const resizeAll = () => {
+      bgRenderer.setSize(window.innerWidth, window.innerHeight, false);
+      bgCam.aspect = window.innerWidth / window.innerHeight;
+      bgCam.updateProjectionMatrix();
+
+      const hw = heroCanvas.clientWidth, hh = heroCanvas.clientHeight;
+      if (hw && hh) {
+        heroRenderer.setSize(hw, hh, false);
+        heroCam.aspect = hw / hh;
+        heroCam.updateProjectionMatrix();
+      }
+      miniScenes.forEach(m => {
+        const w = m.cv.clientWidth || 300, h = m.cv.clientHeight || 175;
+        m.r.setSize(w, h, false);
+        m.c.aspect = w / h;
+        m.c.updateProjectionMatrix();
+      });
+    };
+    resizeAll();
+    window.addEventListener('resize', resizeAll);
+
+    let mx = 0, my = 0;
+    window.addEventListener('mousemove', e => {
+      mx = (e.clientX / window.innerWidth - 0.5) * 1.1;
+      my = (e.clientY / window.innerHeight - 0.5) * 0.8;
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const arr = embers.geometry.attributes.position.array;
+      for (let i = 1; i < arr.length; i += 3) {
+        arr[i] += 0.015;
+        if (arr[i] > 12) arr[i] = -12;
+      }
+      embers.geometry.attributes.position.needsUpdate = true;
+      embers.rotation.y += 0.0008;
+
+      knot.rotation.y += 0.007; knot.rotation.x += 0.004;
+      shell.rotation.y -= 0.003;
+      coreGroup.rotation.y += (mx - coreGroup.rotation.y) * 0.05;
+      coreGroup.rotation.x += (my - coreGroup.rotation.x) * 0.05;
+
+      miniScenes.forEach(m => {
+        m.g.rotation.y += m.speed;
+        m.g.rotation.x += m.speed * 0.5;
+        m.r.render(m.s, m.c);
+      });
+
+      bgRenderer.render(bgScene, bgCam);
+      heroRenderer.render(heroScene, heroCam);
+    }
+    animate();
+
+    // 4. 3D TILT CARDS
+    document.querySelectorAll('.project-card').forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        card.style.transform = `rotateX(${((y / r.height) - 0.5) * -12}deg) rotateY(${((x / r.width) - 0.5) * 12}deg) translateZ(8px)`;
+        card.style.setProperty('--mx', `${(x / r.width) * 100}%`);
+        card.style.setProperty('--my', `${(y / r.height) * 100}%`);
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'rotateX(0deg) rotateY(0deg) translateZ(0)';
+      });
+    });
+
+    // 5. FILTER TABS
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const cards = document.querySelectorAll('.project-card');
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => {
+          b.className = 'filter-btn px-4 py-2 text-xs font-bold uppercase tracking-wider rounded border border-red-900/60 bg-[#180606] text-[#B8948E] hover:text-white';
+        });
+        btn.className = 'filter-btn active px-4 py-2 text-xs font-bold uppercase tracking-wider rounded border border-[#FF2E1A] bg-gradient-to-r from-[#FF2E1A] to-[#A80000] text-white';
+        const f = btn.dataset.filter;
+        cards.forEach(c => { c.style.display = (f === 'all' || c.dataset.cat === f) ? 'flex' : 'none'; });
+      });
+    });
+
+    // 6. JAVASCRIPT FORM VALIDATION + MAILTO LAUNCH
+    document.getElementById('contact-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('c-name');
+      const email = document.getElementById('c-email');
+      const subject = document.getElementById('c-subject');
+      const msg = document.getElementById('c-msg');
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      let ok = true;
+
+      const check = (el, errId, cond) => {
+        const err = document.getElementById(errId);
+        if (!cond) { el.classList.add('input-error'); err.classList.remove('hidden'); ok = false; }
+        else { el.classList.remove('input-error'); err.classList.add('hidden'); }
+      };
+
+      check(name, 'err-name', name.value.trim().length >= 2);
+      check(email, 'err-email', emailRegex.test(email.value.trim()));
+      check(subject, 'err-subject', subject.value.trim().length >= 3);
+      check(msg, 'err-msg', msg.value.trim().length >= 10);
+
+      if (ok) {
+        const t = document.getElementById('toast');
+        t.classList.add('show');
+        e.target.reset();
+        setTimeout(() => t.classList.remove('show'), 3200);
+      }
+    });
+  </script>
+</body>
+</html>

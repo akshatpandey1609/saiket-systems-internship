@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task 5 · SQLite Database Workbench — SaiKet Systems</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --midnight: #102552;
+      --midnight-deep: #091530;
+      --midnight-mid: #162E63;
+      --turquoise: #99E1D9;
+      --turquoise-tint: #C7EFEA;
+      --canvas: #1E325C;
+      --surface: #284273;
+      --surface-elev: #1A2D54;
+      --ink: #E6F4F2;
+      --muted: #99E1D9;
+      --border: rgba(153, 225, 217, 0.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      background:
+        radial-gradient(circle at 8% 6%, rgba(153, 225, 217, 0.24), transparent 34%),
+        radial-gradient(circle at 92% 90%, rgba(16, 37, 82, 0.14), transparent 40%),
+        var(--canvas);
+      color: var(--ink);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .bento-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 10px 28px rgba(16, 37, 82, 0.08);
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #0B1938 0%, #102552 55%, #164A5A 100%);
+      border: 1px solid rgba(153, 225, 217, 0.25);
+      border-radius: 22px;
+      box-shadow: 0 16px 36px rgba(16, 37, 82, 0.22);
+      color: #E8F1F5;
+    }
+    .sidebar {
+      background: var(--midnight);
+      border: 1px solid rgba(153, 225, 217, 0.16);
+      color: #C7D7E8;
+    }
+    .nav-icon {
+      width: 42px; height: 42px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.18s ease; cursor: pointer;
+    }
+    .nav-icon.active {
+      background: var(--turquoise); color: var(--midnight);
+      box-shadow: 0 6px 16px rgba(153, 225, 217, 0.35);
+    }
+    .nav-icon:not(.active):hover { background: rgba(153, 225, 217, 0.14); color: #99E1D9; }
+    .input-tinted {
+      background: var(--surface-elev);
+      border: 1px solid #B7C7DA;
+      color: var(--ink);
+      outline: none;
+      transition: all 0.16s ease;
+    }
+    .input-tinted:focus {
+      background: #D4E4E2;
+      border-color: var(--midnight);
+      box-shadow: 0 0 0 3px rgba(153, 225, 217, 0.55);
+    }
+    .btn-primary {
+      background: var(--midnight); color: #E8F1F5; transition: all 0.16s ease;
+    }
+    .btn-primary:hover { background: var(--midnight-deep); transform: translateY(-1px); }
+    .btn-turq {
+      background: var(--turquoise); color: var(--midnight); font-weight: 700; transition: all 0.16s ease;
+    }
+    .btn-turq:hover { background: var(--turquoise-tint); transform: translateY(-1px); }
+    .bg-[#99E1D9]/20 text-[#99E1D9] border border-[#99E1D9]/35 {
+      background: #C9ECE8; color: #102552; border: 1px solid rgba(16, 37, 82, 0.18);
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+  <div class="max-w-[1340px] mx-auto flex flex-col lg:flex-row gap-4 min-h-[calc(100vh-2.5rem)]">
+
+    <aside class="sidebar rounded-[26px] p-3 lg:w-[74px] flex lg:flex-col items-center justify-between gap-4 shrink-0">
+      <div class="flex lg:flex-col items-center gap-4">
+        <div class="w-11 h-11 rounded-2xl bg-[#99E1D9] text-[#102552] flex items-center justify-center font-display font-extrabold text-lg">
+          S5
+        </div>
+        <nav class="flex lg:flex-col items-center gap-2.5">
+          <div class="nav-icon active" title="SQLite Table">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          </div>
+          <div class="nav-icon" onclick="runGetAll()" title="Refresh SELECT *">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </div>
+          <div class="nav-icon" onclick="document.getElementById('user-name').focus()" title="Insert New Row">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </div>
+          <div class="nav-icon" onclick="toggleSchemaModal()" title="View Table Schema">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </div>
+        </nav>
+      </div>
+      <div class="hidden lg:flex flex-col items-center gap-2 text-[10px] font-mono text-[#99E1D9]">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#99E1D9] animate-pulse"></span>
+        <span>SQL</span>
+      </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col gap-4">
+      <header class="bento-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#99E1D9]">
+            <span class="w-2 h-2 rounded-full bg-[#99E1D9] ring-2 ring-[#102552]/30"></span>
+            <span>SaiKet Systems · Task 5 · SQLite Workbench</span>
+          </div>
+          <h1 class="font-display text-xl sm:text-2xl font-extrabold text-[#E6F4F2] tracking-tight mt-0.5">
+            Database Integration Dashboard
+          </h1>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="font-mono text-xs px-3 py-1.5 rounded-full bg-[#16345C] text-[#99E1D9] border border-[#99E1D9]/30">
+            DB: <b>database.sqlite</b>
+          </span>
+          <span id="http-badge" class="font-mono text-xs font-semibold px-3 py-1.5 rounded-full bg-[#99E1D9]/20 text-[#99E1D9] border border-[#99E1D9]/35">
+            CONNECTING...
+          </span>
+        </div>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <section class="lg:col-span-5 hero-card p-6 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-[#99E1D9]/20 blur-2xl pointer-events-none"></div>
+          <div>
+            <span class="inline-block text-[10px] font-mono uppercase tracking-[0.18em] px-2.5 py-1 rounded-full bg-[#99E1D9]/20 text-[#99E1D9] mb-3">
+              SQL Persistence · Live
+            </span>
+            <h2 class="font-display text-2xl sm:text-[26px] font-extrabold leading-tight">
+              Structured <span class="text-[#99E1D9]">SQLite</span><br />Data Storage
+            </h2>
+            <p class="text-xs sm:text-sm text-[#D6E6F2] mt-2.5 leading-relaxed max-w-sm">
+              Every user record is stored persistently inside <code class="font-mono text-[#99E1D9]">database.sqlite</code> with <code class="font-mono text-[#99E1D9]">UNIQUE</code> email constraints and parameterized queries.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-5">
+            <button onclick="runGetAll()" class="btn-turq text-xs px-4 py-2 rounded-xl cursor-pointer">
+              SELECT * FROM users
+            </button>
+            <button onclick="toggleSchemaModal()" class="text-xs px-4 py-2 rounded-xl bg-[#99E1D9]/15 hover:bg-[#99E1D9]/25 text-[#E8F1F5] border border-[#99E1D9]/30 cursor-pointer transition">
+              View Schema
+            </button>
+          </div>
+        </section>
+
+        <section class="lg:col-span-3 grid grid-cols-2 lg:grid-cols-1 gap-4">
+          <div class="bento-card p-5 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-[#B6D4DB]">Total Rows</p>
+              <p id="stat-rows" class="font-display text-3xl font-extrabold text-[#99E1D9] mt-1">0</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-[#99E1D9]/20 text-[#99E1D9] border border-[#99E1D9]/35 flex items-center justify-center font-mono font-bold text-sm">
+              #id
+            </div>
+          </div>
+          <div class="bento-card p-5 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-[#B6D4DB]">Queries Run</p>
+              <p id="stat-queries" class="font-display text-3xl font-extrabold text-[#99E1D9] mt-1">0</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-[#102552] text-[#99E1D9] flex items-center justify-center font-mono font-bold text-xs">
+              SQL
+            </div>
+          </div>
+        </section>
+
+        <section class="lg:col-span-4 bento-card p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#B6D4DB]">Last Executed SQL</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#102552] text-[#99E1D9]">PARAM</span>
+            </div>
+            <pre id="sql-preview" class="font-mono text-[11px] bg-[#0B1938] text-[#99E1D9] rounded-xl p-3 overflow-x-auto leading-relaxed">SELECT id, name, email, role, created_at
+FROM users ORDER BY id ASC;</pre>
+          </div>
+          <div class="mt-3 pt-3 border-t border-[#C4D2E2]">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-[#B6D4DB]">Response Message</span>
+            <p id="status-msg" class="text-xs font-mono text-[#99E1D9] mt-1 truncate">Connecting to SQLite backend...</p>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+        <section class="lg:col-span-8 bento-card p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2.5">
+              <h3 class="font-display text-base font-bold text-[#E6F4F2]">Table: <span class="font-mono text-[#99E1D9]">users</span></h3>
+              <span id="row-badge" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[#99E1D9]/20 text-[#99E1D9] border border-[#99E1D9]/35">0 records</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="get-id" type="number" min="1" value="1" class="input-tinted w-16 px-2.5 py-1.5 rounded-lg text-xs font-mono" />
+              <button onclick="runGetById()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#16345C] hover:bg-[#1E4475] text-[#102552] cursor-pointer transition">
+                GET /:id
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[#C4D2E2] text-[10px] font-mono uppercase tracking-wider text-[#B6D4DB]">
+                  <th class="py-2.5 px-3">id</th>
+                  <th class="py-2.5 px-3">name</th>
+                  <th class="py-2.5 px-3">email (UNIQUE)</th>
+                  <th class="py-2.5 px-3">role</th>
+                  <th class="py-2.5 px-3">created_at</th>
+                  <th class="py-2.5 px-3 text-right">actions</th>
+                </tr>
+              </thead>
+              <tbody id="table-body" class="text-xs divide-y divide-[#99E1D9]/15"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="lg:col-span-4 bento-card p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-display text-base font-bold text-[#E6F4F2] mb-1">Record Editor</h3>
+            <p class="text-xs text-[#B6D4DB] mb-4">Insert a new row or click Edit on any row to update.</p>
+
+            <div class="space-y-3">
+              <div>
+                <label class="text-[10px] font-mono uppercase tracking-wider text-[#B6D4DB]">Row ID (for PUT)</label>
+                <input id="user-id" type="number" min="1" placeholder="Auto-generated on INSERT" class="input-tinted w-full mt-1 px-3 py-2 rounded-xl text-xs font-mono" />
+              </div>
+              <div>
+                <label class="text-[10px] font-mono uppercase tracking-wider text-[#B6D4DB]">Full Name</label>
+                <input id="user-name" type="text" placeholder="e.g. Rohan Kumar" class="input-tinted w-full mt-1 px-3 py-2 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="text-[10px] font-mono uppercase tracking-wider text-[#B6D4DB]">Email (UNIQUE)</label>
+                <input id="user-email" type="email" placeholder="e.g. rohan@saiket.dev" class="input-tinted w-full mt-1 px-3 py-2 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="text-[10px] font-mono uppercase tracking-wider text-[#B6D4DB]">Role</label>
+                <input id="user-role" type="text" placeholder="e.g. SQL Developer" class="input-tinted w-full mt-1 px-3 py-2 rounded-xl text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 mt-5">
+              <button onclick="runPost()" class="btn-primary py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider cursor-pointer">
+                + INSERT (POST)
+              </button>
+              <button onclick="runPut()" class="btn-turq py-2.5 rounded-xl text-xs uppercase tracking-wider cursor-pointer">
+                UPDATE (PUT)
+              </button>
+            </div>
+            <p class="text-[11px] text-[#B6D4DB] mt-3 leading-relaxed">
+              Test constraint: Try inserting <span class="font-mono text-[#102552] font-semibold">akshat@saiket.dev</span> twice to trigger <span class="font-mono text-rose-700 font-semibold">409 Conflict</span>.
+            </p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-[#C4D2E2] flex justify-between items-center text-[10px] font-mono text-[#B6D4DB]">
+            <span>© 2026 Akshat Pandey</span>
+            <span>#102552 · #99E1D9</span>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="schema-modal" class="fixed inset-0 bg-[#102552]/55 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bento-card max-w-lg w-full p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display text-lg font-bold text-[#102552]">SQLite Table Schema</h3>
+        <button onclick="toggleSchemaModal()" class="text-[#B6D4DB] hover:text-[#102552] font-bold cursor-pointer">✕</button>
+      </div>
+      <pre class="font-mono text-xs bg-[#0B1938] text-[#99E1D9] rounded-xl p-4 overflow-x-auto leading-relaxed">CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  role TEXT DEFAULT 'Member',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);</pre>
+      <div class="mt-4 text-right">
+        <button onclick="toggleSchemaModal()" class="btn-primary text-xs px-4 py-2 rounded-xl cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let queryCount = 0;
+
+    function setLog(status, ok, sql, msg) {
+      queryCount++;
+      document.getElementById("stat-queries").textContent = queryCount;
+      document.getElementById("sql-preview").textContent = sql || "-- SQLite";
+      document.getElementById("status-msg").textContent = msg;
+      const badge = document.getElementById("http-badge");
+      badge.textContent = status;
+      badge.className = "font-mono text-xs font-semibold px-3 py-1.5 rounded-full border " + (
+        ok ? "bg-[#99E1D9]/20 text-[#99E1D9] border border-[#99E1D9]/35" : "bg-rose-500/20 text-rose-200 border-rose-400/35"
+      );
+    }
+
+    function renderTable(rows) {
+      document.getElementById("stat-rows").textContent = rows.length;
+      document.getElementById("row-badge").textContent = `${rows.length} record${rows.length === 1 ? "" : "s"}`;
+      const tbody = document.getElementById("table-body");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-[#B6D4DB]">No rows in SQLite table.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-[#32528C] transition">
+          <td class="py-3 px-3 font-mono font-bold text-[#102552]">#${r.id}</td>
+          <td class="py-3 px-3 font-semibold text-[#102552]">${r.name}</td>
+          <td class="py-3 px-3 font-mono text-[#99E1D9]">${r.email}</td>
+          <td class="py-3 px-3"><span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-[#99E1D9]/20 text-[#99E1D9] border border-[#99E1D9]/35">${r.role}</span></td>
+          <td class="py-3 px-3 font-mono text-[11px] text-[#B6D4DB]">${r.created_at}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+            <button onclick="fillForm(${r.id}, '${String(r.name).replace(/'/g, "\\'")}', '${String(r.email).replace(/'/g, "\\'")}', '${String(r.role).replace(/'/g, "\\'")}')"
+                    class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#99E1D9]/15 hover:bg-[#99E1D9]/25 text-[#99E1D9] cursor-pointer">Edit</button>
+            <button onclick="runDelete(${r.id})"
+                    class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 cursor-pointer">Del</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function fillForm(id, name, email, role) {
+      document.getElementById("user-id").value = id;
+      document.getElementById("get-id").value = id;
+      document.getElementById("user-name").value = name;
+      document.getElementById("user-email").value = email;
+      document.getElementById("user-role").value = role;
+    }
+
+    async function runGetAll() {
+      const res = await fetch("/users");
+      const data = await res.json();
+      if (data.data) renderTable(data.data);
+      setLog(`${res.status} OK`, res.ok, data.sql, `Fetched ${data.count || 0} rows from SQLite.`);
+    }
+
+    async function runGetById() {
+      const id = Number(document.getElementById("get-id").value || 1);
+      const res = await fetch(`/users/${id}`);
+      const data = await res.json();
+      setLog(`${res.status} ${res.statusText}`, res.ok, data.sql, data.message || `Loaded user #${id}`);
+    }
+
+    async function runPost() {
+      const payload = {
+        name: document.getElementById("user-name").value,
+        email: document.getElementById("user-email").value,
+        role: document.getElementById("user-role").value
+      };
+      const res = await fetch("/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      setLog(`${res.status} ${res.statusText}`, res.ok, data.sql, data.message);
+      if (res.ok) await runGetAll();
+    }
+
+    async function runPut() {
+      const id = Number(document.getElementById("user-id").value);
+      if (!id) return alert("Enter Row ID or click Edit on a row first.");
+      const payload = {
+        name: document.getElementById("user-name").value,
+        email: document.getElementById("user-email").value,
+        role: document.getElementById("user-role").value
+      };
+      const res = await fetch(`/users/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      setLog(`${res.status} ${res.statusText}`, res.ok, data.sql, data.message);
+      if (res.ok) await runGetAll();
+    }
+
+    async function runDelete(id) {
+      const res = await fetch(`/users/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      setLog(`${res.status} ${res.statusText}`, res.ok, data.sql, data.message);
+      if (res.ok) await runGetAll();
+    }
+
+    function toggleSchemaModal() {
+      const m = document.getElementById("schema-modal");
+      m.classList.toggle("hidden");
+      m.classList.toggle("flex");
+    }
+
+    runGetAll();
+  </script>
+</body>
+</html>

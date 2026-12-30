@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Tasks. — Forest Green, Cream & Coral (SaiKet Task 3)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #0D1B15;
+      --forest: #2D493B;
+      --cream: #F3EADB;
+      --coral: #FF7F50;
+      --coral-soft: rgba(255, 127, 80, 0.22);
+      --muted: #B8C7BE;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--cream);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display { font-family: 'Space Grotesk', sans-serif; }
+
+    #bg-liquid {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #float-stage {
+      perspective: 1200px;
+      will-change: transform;
+      transform-style: preserve-3d;
+    }
+
+    .gloss-card {
+      background: linear-gradient(
+        145deg,
+        rgba(33, 56, 45, 0.72) 0%,
+        rgba(16, 30, 24, 0.80) 56%,
+        rgba(45, 73, 59, 0.68) 100%
+      );
+      border: 1px solid rgba(243, 234, 219, 0.22);
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(243, 234, 219, 0.28),
+        inset 0 0 38px rgba(255, 127, 80, 0.08);
+      backdrop-filter: blur(26px) saturate(140%);
+      -webkit-backdrop-filter: blur(26px) saturate(140%);
+    }
+
+    .sub-glass {
+      background: rgba(14, 27, 21, 0.72);
+      border: 1px solid rgba(243, 234, 219, 0.14);
+      box-shadow: inset 0 1px 0 rgba(243, 234, 219, 0.10);
+    }
+
+    .task-card {
+      background: rgba(18, 35, 28, 0.80);
+      border: 1px solid rgba(243, 234, 219, 0.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.2s ease, transform 0.18s ease;
+    }
+    .task-card:hover {
+      border-color: rgba(255, 127, 80, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .glass-tile {
+      position: fixed;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 127, 80, 0.45);
+      background: linear-gradient(
+        135deg,
+        rgba(243, 234, 219, 0.14) 0%,
+        rgba(45, 73, 59, 0.22) 55%,
+        rgba(255, 127, 80, 0.10) 100%
+      );
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(243, 234, 219, 0.35),
+        inset 0 0 16px rgba(255, 127, 80, 0.12);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      pointer-events: none;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+    }
+
+    .btn-coral {
+      background: linear-gradient(135deg, #FF7F50 0%, #F26438 100%);
+      color: #0D1B15;
+      font-weight: 700;
+      box-shadow: 0 4px 18px rgba(255, 127, 80, 0.35);
+      transition: all 0.2s ease;
+    }
+    .btn-coral:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 26px rgba(255, 127, 80, 0.55);
+      filter: brightness(1.06);
+    }
+
+    .input-forest {
+      background: rgba(11, 22, 17, 0.88);
+      border: 1px solid rgba(243, 234, 219, 0.18);
+      color: var(--cream);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .input-forest:focus {
+      border-color: var(--coral);
+      box-shadow: 0 0 0 3px rgba(255, 127, 80, 0.18);
+    }
+
+    @keyframes pulseCoral {
+      0%, 100% { box-shadow: 0 0 8px #FF7F50, 0 0 0 0 rgba(255, 127, 80, 0.55); }
+      50% { box-shadow: 0 0 14px #FF7F50, 0 0 0 6px rgba(255, 127, 80, 0); }
+    }
+    .dot-pulse { animation: pulseCoral 2.4s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <canvas id="bg-liquid"></canvas>
+
+  <!-- Floating 3D Glass Checkmark & Checklist Tiles -->
+  <div id="tile-1" class="glass-tile hidden md:flex w-14 h-14" style="top: 12%; right: 16%;">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3EADB" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+  </div>
+  <div id="tile-2" class="glass-tile hidden md:flex w-20 h-20" style="top: 23%; right: 7%; flex-direction: column; gap: 7px; padding: 14px; border-color: rgba(243,234,219,0.42);">
+    <div style="display:flex;align-items:center;gap:6px;width:100%"><span style="width:6px;height:6px;border-radius:99px;background:#FF7F50"></span><span style="height:3px;flex:1;border-radius:9px;background:rgba(243,234,219,0.65)"></span></div>
+    <div style="display:flex;align-items:center;gap:6px;width:100%"><span style="width:6px;height:6px;border-radius:99px;background:rgba(243,234,219,0.45)"></span><span style="height:3px;flex:1;border-radius:9px;background:rgba(243,234,219,0.40)"></span></div>
+    <div style="display:flex;align-items:center;gap:6px;width:100%"><span style="width:6px;height:6px;border-radius:99px;background:rgba(243,234,219,0.45)"></span><span style="height:3px;width:68%;border-radius:9px;background:rgba(243,234,219,0.32)"></span></div>
+  </div>
+  <div id="tile-3" class="glass-tile hidden md:flex w-16 h-16" style="top: 50%; left: 6%; border-color: rgba(243,234,219,0.38);">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F3EADB" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+  </div>
+  <div id="tile-4" class="glass-tile hidden md:flex w-16 h-16" style="bottom: 18%; left: 9%;">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FF7F50" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+  </div>
+  <div id="tile-5" class="glass-tile hidden md:flex w-20 h-20" style="bottom: 10%; left: 17%; flex-direction: column; gap: 7px; padding: 14px;">
+    <div style="display:flex;align-items:center;gap:6px;width:100%"><span style="width:6px;height:6px;border-radius:99px;background:#FF7F50"></span><span style="height:3px;flex:1;border-radius:9px;background:rgba(243,234,219,0.68)"></span></div>
+    <div style="display:flex;align-items:center;gap:6px;width:100%"><span style="width:6px;height:6px;border-radius:99px;background:rgba(243,234,219,0.45)"></span><span style="height:3px;flex:1;border-radius:9px;background:rgba(243,234,219,0.38)"></span></div>
+    <div style="display:flex;align-items:center;gap:6px;width:100%"><span style="width:6px;height:6px;border-radius:99px;background:rgba(243,234,219,0.45)"></span><span style="height:3px;width:62%;border-radius:9px;background:rgba(243,234,219,0.30)"></span></div>
+  </div>
+  <div id="tile-6" class="glass-tile hidden md:flex w-16 h-16" style="bottom: 16%; right: 11%; border-color: rgba(243,234,219,0.45);">
+    <span style="width:22px;height:22px;border-radius:6px;border:1.8px solid rgba(243,234,219,0.68);"></span>
+  </div>
+
+  <!-- Pure HTML + Vanilla JS App -->
+  <div class="relative z-10 max-w-2xl mx-auto px-4 sm:px-5 py-8 md:py-14">
+    <div id="float-stage">
+      <header class="gloss-card rounded-[28px] p-6 sm:p-7 md:p-9 mb-5">
+        <div class="flex justify-between items-center gap-2 mb-6 flex-nowrap">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#FF7F50] dot-pulse shrink-0"></span>
+            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.22em] text-[#F3EADB]/90 font-semibold whitespace-nowrap truncate">
+              SAIKET SYSTEMS · TASK 3
+            </span>
+          </div>
+          <button
+            id="focus-new-btn"
+            class="flex items-center gap-1.5 text-[10px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#F3EADB] font-semibold cursor-pointer hover:text-[#FF7F50] transition whitespace-nowrap shrink-0"
+          >
+            <span>New Task</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FF7F50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </button>
+        </div>
+
+        <h1 class="font-display text-5xl md:text-[64px] font-bold tracking-tight leading-[0.94] text-[#F3EADB]">
+          Daily <span class="text-[#FF7F50]">Tasks.</span>
+        </h1>
+        <p class="text-sm text-[#B8C7BE] mt-4 max-w-md leading-relaxed">
+          A timeless dark workspace with real-time 3D task metrics and auto-save.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-7">
+          <div class="sub-glass rounded-2xl p-4">
+            <div class="flex justify-between items-center mb-2.5">
+              <span class="text-[10px] uppercase tracking-widest text-[#FF7F50] font-semibold">01 · High</span>
+              <span class="text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-[#F3EADB]/25 text-[#F3EADB] bg-[#2D493B]/60">
+                Reactive
+              </span>
+            </div>
+            <div id="active-heading" class="font-display text-xl font-bold text-[#F3EADB] leading-snug">
+              3 Active<br />on Forest Green
+            </div>
+            <div class="flex items-center gap-2 mt-2 text-[10px] text-[#FF7F50] font-semibold tracking-wider uppercase">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#FF7F50]"></span>
+              <span>Coral · #FF7F50</span>
+            </div>
+          </div>
+
+          <div class="sub-glass rounded-2xl p-4">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-[10px] uppercase tracking-widest text-[#F3EADB]/90 font-semibold">02 · Completed</span>
+              <span class="w-4 h-4 rounded-full bg-[#FF7F50] text-[#0D1B15] flex items-center justify-center text-[10px] font-bold">✓</span>
+            </div>
+            <div class="flex items-center gap-3.5 mt-1">
+              <svg width="56" height="56" viewBox="0 0 46 46" class="-rotate-90 shrink-0">
+                <circle cx="23" cy="23" r="18" fill="none" stroke="rgba(243,234,219,0.16)" stroke-width="4.5" />
+                <circle
+                  id="progress-ring"
+                  cx="23" cy="23" r="18" fill="none"
+                  stroke="#FF7F50" stroke-width="4.5" stroke-linecap="round"
+                  stroke-dasharray="113.097" stroke-dashoffset="84.823"
+                  style="transition: stroke-dashoffset 0.35s ease;"
+                />
+              </svg>
+              <div>
+                <div id="progress-pct" class="font-display text-2xl font-bold text-[#F3EADB] leading-none">25%</div>
+                <div id="progress-sub" class="text-[10px] text-[#B8C7BE] mt-1 uppercase tracking-wider">1 of 4 Progress</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <form id="task-form" class="gloss-card rounded-2xl p-3.5 mb-4 flex flex-col sm:flex-row gap-2.5">
+        <input
+          id="task-input"
+          type="text"
+          placeholder="Add new task..."
+          class="input-forest flex-1 px-4 py-3 rounded-xl text-sm"
+        />
+        <select
+          id="task-priority"
+          class="input-forest px-3.5 py-3 rounded-xl text-xs uppercase tracking-wider cursor-pointer"
+        >
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+        <button type="submit" class="btn-coral px-6 py-3 rounded-xl text-xs uppercase tracking-wider cursor-pointer">
+          Add +
+        </button>
+      </form>
+
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-3.5 px-1">
+        <div class="flex gap-2">
+          <button data-filter="all" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider cursor-pointer transition border backdrop-blur-md">All</button>
+          <button data-filter="active" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider cursor-pointer transition border backdrop-blur-md">Active</button>
+          <button data-filter="completed" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider cursor-pointer transition border backdrop-blur-md">Completed</button>
+        </div>
+        <button id="clear-done-btn" class="text-xs text-[#B8C7BE] hover:text-[#FF7F50] underline cursor-pointer hidden">
+          Clear Completed
+        </button>
+      </div>
+
+      <div id="task-list" class="space-y-3"></div>
+
+      <footer class="mt-8 pt-5 border-t border-[#F3EADB]/15 flex justify-between text-[11px] uppercase tracking-widest text-[#B8C7BE]">
+        <span>© 2026 Akshat Pandey</span>
+        <span>#2D493B · #F3EADB · #FF7F50</span>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-6 right-6 bg-[#FF7F50] text-[#0D1B15] font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full shadow-lg z-50 opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "forest_coral_liquid_tasks";
+      const INITIAL_TASKS = [
+        { id: 1, text: "Finish React.js CRUD To-Do App (Task 3)", priority: "High", done: true },
+        { id: 2, text: "Post Task 2 AURA.AUDIO demo at 9:30 AM", priority: "Medium", done: false },
+        { id: 3, text: "Revise Node.js & Express for Task 4 REST API", priority: "High", done: false },
+        { id: 4, text: "Push code + README.md to GitHub repo", priority: "Low", done: false }
+      ];
+
+      let tasks = INITIAL_TASKS;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) tasks = JSON.parse(saved);
+      } catch (e) {}
+
+      let currentFilter = "all";
+      let editId = null;
+      let toastTimer = null;
+
+      const taskListEl = document.getElementById("task-list");
+      const taskFormEl = document.getElementById("task-form");
+      const taskInputEl = document.getElementById("task-input");
+      const taskPriorityEl = document.getElementById("task-priority");
+      const activeHeadingEl = document.getElementById("active-heading");
+      const progressRingEl = document.getElementById("progress-ring");
+      const progressPctEl = document.getElementById("progress-pct");
+      const progressSubEl = document.getElementById("progress-sub");
+      const clearDoneBtn = document.getElementById("clear-done-btn");
+      const toastEl = document.getElementById("toast");
+
+      const CIRC = 2 * Math.PI * 18;
+
+      function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch (e) {}
+      }
+
+      function notify(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove("opacity-0");
+        toastEl.classList.add("opacity-100");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("opacity-100");
+          toastEl.classList.add("opacity-0");
+        }, 2000);
+      }
+
+      function badgeClasses(p) {
+        if (p === "High") return "text-[#FF7F50] border-[#FF7F50]/45 bg-[#FF7F50]/12";
+        if (p === "Medium") return "text-[#F3EADB] border-[#F3EADB]/35 bg-[#F3EADB]/10";
+        return "text-[#B8C7BE] border-[#B8C7BE]/25 bg-white/5";
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function render() {
+        const activeCount = tasks.filter(t => !t.done).length;
+        const doneCount = tasks.filter(t => t.done).length;
+        const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+
+        activeHeadingEl.innerHTML = `${activeCount} Active<br />on Forest Green`;
+        progressRingEl.style.strokeDashoffset = (CIRC - (pct / 100) * CIRC).toFixed(2);
+        progressPctEl.textContent = `${pct}%`;
+        progressSubEl.textContent = `${doneCount} of ${tasks.length} Progress`;
+
+        clearDoneBtn.classList.toggle("hidden", doneCount === 0);
+
+        document.querySelectorAll(".filter-btn").forEach(btn => {
+          const isActive = btn.dataset.filter === currentFilter;
+          btn.className = "filter-btn px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider cursor-pointer transition border backdrop-blur-md " + (
+            isActive
+              ? "bg-[#FF7F50] text-[#0D1B15] border-[#FF7F50]"
+              : "bg-[#12231C]/80 text-[#F3EADB]/85 border-[#F3EADB]/20 hover:border-[#FF7F50]/60"
+          );
+        });
+
+        const filtered = tasks.filter(t => {
+          if (currentFilter === "active") return !t.done;
+          if (currentFilter === "completed") return t.done;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          taskListEl.innerHTML = `
+            <div class="task-card rounded-2xl p-10 text-center text-sm text-[#B8C7BE]">
+              No tasks in this view. Add your next goal above!
+            </div>`;
+          return;
+        }
+
+        taskListEl.innerHTML = filtered.map(task => {
+          const isEditing = editId === task.id;
+          return `
+            <div class="task-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${task.done ? "opacity-75" : ""}">
+              <div class="flex items-start sm:items-center gap-3.5 flex-1">
+                <button data-toggle="${task.id}" class="mt-0.5 sm:mt-0 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition ${
+                  task.done ? "bg-[#FF7F50] border-[#FF7F50] text-[#0D1B15]" : "border-[#F3EADB]/40 hover:border-[#FF7F50]"
+                }">
+                  ${task.done ? '<span class="text-xs font-bold">✓</span>' : ""}
+                </button>
+                ${
+                  isEditing
+                    ? `<input id="edit-field-${task.id}" type="text" value="${escapeHtml(task.text)}" class="input-forest flex-1 px-3 py-1.5 rounded-lg text-sm" />`
+                    : `<div class="flex-1">
+                        <p class="text-sm font-medium ${task.done ? "line-through text-[#B8C7BE]/70" : "text-[#F3EADB]"}">${escapeHtml(task.text)}</p>
+                        <span class="inline-block mt-1.5 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${badgeClasses(task.priority)}">${task.priority}</span>
+                      </div>`
+                }
+              </div>
+              <div class="flex items-center gap-2 self-end sm:self-center">
+                ${
+                  isEditing
+                    ? `<button data-save="${task.id}" class="btn-coral px-3.5 py-1.5 rounded-lg text-xs cursor-pointer">Save</button>
+                       <button data-cancel="1" class="px-3 py-1.5 rounded-lg text-xs border border-[#F3EADB]/20 text-[#B8C7BE] cursor-pointer">Cancel</button>`
+                    : `<button data-edit="${task.id}" class="px-3 py-1.5 rounded-lg text-xs border border-[#F3EADB]/20 text-[#F3EADB] hover:border-[#FF7F50] cursor-pointer">Edit</button>
+                       <button data-del="${task.id}" class="px-3 py-1.5 rounded-lg text-xs border border-[#FF7F50]/30 text-[#FF7F50] hover:bg-[#FF7F50]/15 cursor-pointer">Delete</button>`
+                }
+              </div>
+            </div>`;
+        }).join("");
+
+        if (editId !== null) {
+          const inp = document.getElementById(`edit-field-${editId}`);
+          if (inp) {
+            inp.focus();
+            inp.addEventListener("keydown", (e) => {
+              if (e.key === "Enter") commitEdit(editId);
+              if (e.key === "Escape") { editId = null; render(); }
+            });
+          }
+        }
+      }
+
+      function commitEdit(id) {
+        const inp = document.getElementById(`edit-field-${id}`);
+        if (!inp || !inp.value.trim()) return;
+        tasks = tasks.map(t => t.id === id ? { ...t, text: inp.value.trim() } : t);
+        editId = null;
+        save();
+        render();
+        notify("Task updated");
+      }
+
+      document.getElementById("focus-new-btn").addEventListener("click", () => taskInputEl.focus());
+
+      taskFormEl.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = taskInputEl.value.trim();
+        if (!val) { notify("Please enter a task title"); return; }
+        tasks.unshift({ id: Date.now(), text: val, priority: taskPriorityEl.value, done: false });
+        taskInputEl.value = "";
+        save();
+        render();
+        notify("Task added to sprint");
+      });
+
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentFilter = btn.dataset.filter;
+          render();
+        });
+      });
+
+      clearDoneBtn.addEventListener("click", () => {
+        tasks = tasks.filter(t => !t.done);
+        save();
+        render();
+        notify("Cleared completed tasks");
+      });
+
+      taskListEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        if (btn.dataset.toggle) {
+          const id = Number(btn.dataset.toggle);
+          tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+          save(); render();
+        } else if (btn.dataset.del) {
+          const id = Number(btn.dataset.del);
+          tasks = tasks.filter(t => t.id !== id);
+          save(); render(); notify("Task deleted");
+        } else if (btn.dataset.edit) {
+          editId = Number(btn.dataset.edit);
+          render();
+        } else if (btn.dataset.save) {
+          commitEdit(Number(btn.dataset.save));
+        } else if (btn.dataset.cancel) {
+          editId = null; render();
+        }
+      });
+
+      render();
+
+      // ---- Fullscreen 3D Forest Green + Coral Liquid Flow (Three.js GLSL) ----
+      if (typeof THREE !== "undefined") {
+        const canvas = document.getElementById("bg-liquid");
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+        const uniforms = {
+          u_time: { value: 0 },
+          u_resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+          u_mouse: { value: new THREE.Vector2(0.5, 0.5) }
+        };
+
+        const vertexShader = `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position, 1.0);
+          }
+        `;
+
+        const fragmentShader = `
+          uniform float u_time;
+          uniform vec2 u_resolution;
+          uniform vec2 u_mouse;
+          varying vec2 vUv;
+
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+          }
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+              mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+              u.y
+            );
+          }
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.5;
+            mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+            for (int i = 0; i < 4; i++) {
+              v += a * noise(p);
+              p = rot * p * 2.0;
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          float liquidHeight(vec2 p, float t) {
+            vec2 flow = vec2(p.x * 1.1 + t * 0.06, p.y * 0.95 + t * 0.16);
+            vec2 warp = vec2(
+              fbm(flow + vec2(0.0, t * 0.10)),
+              fbm(flow + vec2(3.7, t * 0.14 + 1.9))
+            );
+            return fbm(flow * 1.2 + 1.85 * warp);
+          }
+
+          void main() {
+            vec2 uv = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+            vec2 m = (u_mouse - 0.5) * 0.22;
+            float t = u_time;
+
+            mat2 diag = mat2(0.86, -0.51, 0.51, 0.86);
+            vec2 p = diag * (uv + m);
+            float h = liquidHeight(p, t);
+
+            float eps = 0.018;
+            float hx = liquidHeight(p + vec2(eps, 0.0), t);
+            float hy = liquidHeight(p + vec2(0.0, eps), t);
+            vec3 n = normalize(vec3((h - hx) * 16.0, (h - hy) * 16.0, 1.0));
+
+            vec3 v = vec3(0.0, 0.0, 1.0);
+            vec3 lCoral = normalize(vec3(0.70, 0.65, 0.72));
+            vec3 lCream = normalize(vec3(-0.62, 0.48, 0.80));
+
+            float specCoral = pow(max(dot(reflect(-lCoral, n), v), 0.0), 18.0);
+            float specSharp = pow(max(dot(reflect(-lCream, n), v), 0.0), 56.0);
+
+            vec3 deepBg = vec3(0.043, 0.094, 0.075);
+            vec3 forest = vec3(0.176, 0.286, 0.231); // #2D493B
+            vec3 coral  = vec3(1.000, 0.498, 0.314); // #FF7F50
+            vec3 cream  = vec3(0.953, 0.918, 0.859); // #F3EADB
+
+            float vein = 1.0 - smoothstep(0.0, 0.065, abs(sin((p.x + h * 1.45) * 3.8 + t * 0.09)));
+            float fineVein = 1.0 - smoothstep(0.0, 0.028, abs(sin((p.x - h * 1.8) * 6.0 - t * 0.07)));
+
+            vec3 col = mix(deepBg, forest, smoothstep(0.28, 0.82, h) * 0.92);
+            col += coral * vein * 0.38;
+            col += cream * fineVein * 0.16;
+            col += coral * specCoral * 0.28;
+            col += cream * specSharp * 0.35;
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `;
+
+        scene.add(new THREE.Mesh(
+          new THREE.PlaneGeometry(2, 2),
+          new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader })
+        ));
+
+        const onResize = () => {
+          renderer.setSize(window.innerWidth, window.innerHeight, false);
+          uniforms.u_resolution.value.set(window.innerWidth, window.innerHeight);
+        };
+        onResize();
+        window.addEventListener("resize", onResize);
+
+        let mx = 0, my = 0;
+        window.addEventListener("mousemove", (e) => {
+          mx = (e.clientX / window.innerWidth - 0.5);
+          my = (e.clientY / window.innerHeight - 0.5);
+          uniforms.u_mouse.value.set(e.clientX / window.innerWidth, 1.0 - e.clientY / window.innerHeight);
+        });
+
+        const tiles = [
+          { el: document.getElementById("tile-1"), baseRot: 12, speed: 1.1, ampY: 20, ampX: 10, phase: 0.0, px: 20 },
+          { el: document.getElementById("tile-2"), baseRot: 18, speed: 0.9, ampY: 24, ampX: 12, phase: 1.2, px: 26 },
+          { el: document.getElementById("tile-3"), baseRot: -12, speed: 1.05, ampY: 22, ampX: 10, phase: 2.4, px: 22 },
+          { el: document.getElementById("tile-4"), baseRot: -16, speed: 0.9, ampY: 20, ampX: 12, phase: 3.6, px: 18 },
+          { el: document.getElementById("tile-5"), baseRot: -20, speed: 1.0, ampY: 26, ampX: 14, phase: 4.5, px: 28 },
+          { el: document.getElementById("tile-6"), baseRot: 22, speed: 1.15, ampY: 18, ampX: 10, phase: 5.2, px: 24 }
+        ];
+
+        const clock = new THREE.Clock();
+        (function animate() {
+          requestAnimationFrame(animate);
+          const t = clock.getElapsedTime();
+          uniforms.u_time.value = t;
+          renderer.render(scene, camera);
+
+          const stage = document.getElementById("float-stage");
+          if (stage) {
+            const bobY = Math.sin(t * 0.75) * 5;
+            const rx = -my * 2.2;
+            const ry = mx * 2.2;
+            stage.style.transform = `translate3d(0, ${bobY.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+          }
+
+          tiles.forEach(item => {
+            if (!item.el) return;
+            const y = Math.sin(t * item.speed + item.phase) * item.ampY + my * 18;
+            const x = Math.cos(t * item.speed * 0.7 + item.phase) * item.ampX + mx * item.px;
+            const rot = item.baseRot + Math.sin(t * 0.8 + item.phase) * 7;
+            item.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+          });
+        })();
+      }
+    })();
+  </script>
+</body>
+</html>

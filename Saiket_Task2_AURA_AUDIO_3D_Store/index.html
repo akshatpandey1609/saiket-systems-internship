@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA.AUDIO — Midnight Cobalt & Acid Lime 3D Store (SaiKet Task 2)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #030407;
+      --cobalt: #1558C9;
+      --lime: #D4FF24;
+      --text: #F4F7FF;
+      --muted: #8FA3C7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-serif-lux { font-family: 'Cormorant Garamond', serif; }
+
+    /* Subtle ambient sound-field dots */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(rgba(21, 88, 201, 0.16) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .btn-lime {
+      background: var(--lime);
+      color: #030407;
+      font-weight: 700;
+      transition: all 0.22s ease;
+    }
+    .btn-lime:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 26px rgba(212, 255, 36, 0.45);
+    }
+
+    .card-cobalt {
+      background: linear-gradient(155deg, rgba(21, 88, 201, 0.20) 0%, rgba(7, 10, 18, 0.94) 68%);
+      border: 1px solid rgba(21, 88, 201, 0.45);
+      transition: border-color 0.25s, box-shadow 0.25s, transform 0.2s;
+    }
+    .card-cobalt:hover {
+      border-color: rgba(212, 255, 36, 0.72);
+      box-shadow: 0 18px 42px rgba(21, 88, 201, 0.22);
+    }
+
+    .viewer-3d {
+      position: relative;
+      touch-action: none;
+      cursor: grab;
+      background: radial-gradient(circle at center, rgba(21, 88, 201, 0.26) 0%, rgba(3, 4, 7, 0.92) 78%);
+      border: 1px solid rgba(21, 88, 201, 0.38);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .viewer-3d:active { cursor: grabbing; }
+
+    .cart-drawer {
+      transform: translateX(100%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cart-drawer.open { transform: translateX(0); }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--lime);
+      color: #030407;
+      font-weight: 700;
+      padding: 12px 22px;
+      border-radius: 999px;
+      transform: translateY(120px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 999;
+      box-shadow: 0 0 26px rgba(212, 255, 36, 0.5);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    .input-aura {
+      background: rgba(10, 16, 30, 0.9);
+      border: 1px solid rgba(21, 88, 201, 0.45);
+      color: var(--text);
+      outline: none;
+    }
+    .input-aura:focus { border-color: var(--lime); }
+    .input-err { border-color: #EF4444 !important; }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="relative z-10 max-w-6xl mx-auto px-5 md:px-8">
+    <!-- Navbar -->
+    <nav class="flex justify-between items-center py-5 border-b border-blue-900/40 backdrop-blur-md sticky top-0 z-40">
+      <a href="#" class="font-semibold tracking-[0.22em] text-sm uppercase">
+        AURA<span class="text-[#D4FF24]">.AUDIO</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-xs uppercase tracking-[0.18em] text-[#8FA3C7]">
+        <a href="#lineup" class="hover:text-[#D4FF24] transition">3D Lineup</a>
+        <a href="#specs" class="hover:text-[#D4FF24] transition">Acoustics</a>
+        <a href="#alerts" class="hover:text-[#D4FF24] transition">Drop Alerts</a>
+      </div>
+      <button id="open-cart" class="btn-lime px-5 py-2 rounded-full text-xs uppercase tracking-wider cursor-pointer">
+        Cart (<span id="cart-count">0</span>)
+      </button>
+    </nav>
+
+    <!-- Hero -->
+    <header class="grid lg:grid-cols-12 gap-10 items-center min-h-[82vh] py-12">
+      <div class="lg:col-span-6">
+        <p class="text-[11px] uppercase tracking-[0.24em] text-[#D4FF24] mb-4">
+          SaiKet Systems Task 2 · Sound that moves with you
+        </p>
+        <h1 class="font-serif-lux text-6xl md:text-8xl leading-[0.94] mb-6">
+          <span class="italic text-[#D4FF24]">Feel</span><br />Every<br />Moment
+        </h1>
+        <p class="text-[#8FA3C7] text-base max-w-md mb-8 leading-relaxed">
+          Precision adaptive noise cancellation housed in midnight cobalt aluminum with acid-lime acoustic chambers. Drag or touch any 3D model to inspect it live.
+        </p>
+        <div class="flex flex-wrap gap-4">
+          <a href="#lineup" class="btn-lime px-7 py-3.5 rounded-full text-xs uppercase tracking-wider">Explore 3D Store →</a>
+          <button onclick="addToCart(1)" class="px-6 py-3.5 rounded-full border border-[#1558C9] text-xs font-semibold uppercase tracking-wider hover:bg-[#1558C9]/20 transition cursor-pointer">
+            Quick Add Pods
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6">
+        <div class="viewer-3d h-[380px] md:h-[430px]" id="hero-wrap">
+          <canvas id="hero-3d" class="w-full h-full block"></canvas>
+          <div class="absolute bottom-4 left-5 right-5 flex justify-between text-[10px] uppercase tracking-[0.18em] text-[#D4FF24] pointer-events-none">
+            <span>Acoustic Wave Sphere · 3D</span>
+            <span class="text-[#8FA3C7]">Touch / Drag to Rotate</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Acoustic Stats Strip -->
+    <section id="specs" class="py-10 border-t border-blue-900/40 grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="p-6 rounded-2xl border border-blue-900/40 bg-[#070B14]/80">
+        <div class="text-xs font-bold tracking-[0.2em] uppercase text-[#D4FF24] mb-1">40H Playback</div>
+        <p class="text-sm text-[#8FA3C7]">Total battery reserve with rapid USB-C magnetic top-up.</p>
+      </div>
+      <div class="p-6 rounded-2xl border border-blue-900/40 bg-[#070B14]/80">
+        <div class="text-xs font-bold tracking-[0.2em] uppercase text-[#D4FF24] mb-1">Adaptive ANC</div>
+        <p class="text-sm text-[#8FA3C7]">Up to 44dB intelligent noise cancellation for focus sessions.</p>
+      </div>
+      <div class="p-6 rounded-2xl border border-blue-900/40 bg-[#070B14]/80">
+        <div class="text-xs font-bold tracking-[0.2em] uppercase text-[#D4FF24] mb-1">Spatial Audio</div>
+        <p class="text-sm text-[#8FA3C7]">Custom 11mm cobalt-tuned drivers for crisp, balanced depth.</p>
+      </div>
+    </section>
+
+    <!-- 4 Products with UNIQUE TOUCH-SENSITIVE 3D MODELS -->
+    <section id="lineup" class="py-16 border-t border-blue-900/40">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.22em] text-[#D4FF24] mb-1">Interactive 3D Catalog</p>
+          <h2 class="font-serif-lux text-4xl md:text-6xl">Touch &amp; Rotate Every Product</h2>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button class="filter-btn active px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider bg-[#D4FF24] text-[#030407] cursor-pointer" data-cat="all">All (4)</button>
+          <button class="filter-btn px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border border-[#1558C9]/60 text-[#8FA3C7] hover:text-white cursor-pointer" data-cat="earbuds">Earbuds</button>
+          <button class="filter-btn px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border border-[#1558C9]/60 text-[#8FA3C7] hover:text-white cursor-pointer" data-cat="headphones">Headphones</button>
+          <button class="filter-btn px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border border-[#1558C9]/60 text-[#8FA3C7] hover:text-white cursor-pointer" data-cat="accessories">Accessories</button>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-7">
+        <!-- Product 1: Aura Pods Pro -->
+        <article class="card-cobalt rounded-3xl p-5 flex flex-col justify-between" data-cat="earbuds">
+          <div>
+            <div class="viewer-3d h-60 mb-5" data-product="pods">
+              <canvas class="prod-canvas w-full h-full block"></canvas>
+              <span class="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-black/60 text-[#D4FF24] pointer-events-none">40H · Earbuds Case</span>
+              <span class="absolute bottom-2.5 right-3 text-[10px] uppercase tracking-wider text-[#8FA3C7] pointer-events-none">Drag 3D</span>
+            </div>
+            <h3 class="font-serif-lux text-3xl mb-1">Aura Pods Pro</h3>
+            <p class="text-sm text-[#8FA3C7] mb-5">Midnight cobalt charging case with signature acid-lime acoustic well and dual ANC earbuds.</p>
+          </div>
+          <div class="flex justify-between items-center pt-4 border-t border-blue-900/50">
+            <span class="text-lg font-bold text-[#D4FF24]">₹4,999</span>
+            <button onclick="addToCart(1)" class="btn-lime px-5 py-2.5 rounded-full text-xs uppercase tracking-wider cursor-pointer">Add to Cart +</button>
+          </div>
+        </article>
+
+        <!-- Product 2: Cobalt Studio Headphones -->
+        <article class="card-cobalt rounded-3xl p-5 flex flex-col justify-between" data-cat="headphones">
+          <div>
+            <div class="viewer-3d h-60 mb-5" data-product="headphones">
+              <canvas class="prod-canvas w-full h-full block"></canvas>
+              <span class="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-black/60 text-[#D4FF24] pointer-events-none">Lossless · Over-Ear</span>
+              <span class="absolute bottom-2.5 right-3 text-[10px] uppercase tracking-wider text-[#8FA3C7] pointer-events-none">Drag 3D</span>
+            </div>
+            <h3 class="font-serif-lux text-3xl mb-1">Cobalt Studio</h3>
+            <p class="text-sm text-[#8FA3C7] mb-5">Sculpted over-ear studio headphones with cobalt ear-cups and lime acoustic driver rings.</p>
+          </div>
+          <div class="flex justify-between items-center pt-4 border-t border-blue-900/50">
+            <span class="text-lg font-bold text-[#D4FF24]">₹8,499</span>
+            <button onclick="addToCart(2)" class="btn-lime px-5 py-2.5 rounded-full text-xs uppercase tracking-wider cursor-pointer">Add to Cart +</button>
+          </div>
+        </article>
+
+        <!-- Product 3: Volt Dock -->
+        <article class="card-cobalt rounded-3xl p-5 flex flex-col justify-between" data-cat="accessories">
+          <div>
+            <div class="viewer-3d h-60 mb-5" data-product="dock">
+              <canvas class="prod-canvas w-full h-full block"></canvas>
+              <span class="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-black/60 text-[#D4FF24] pointer-events-none">USB-C · 15W Mag</span>
+              <span class="absolute bottom-2.5 right-3 text-[10px] uppercase tracking-wider text-[#8FA3C7] pointer-events-none">Drag 3D</span>
+            </div>
+            <h3 class="font-serif-lux text-3xl mb-1">Volt Dock</h3>
+            <p class="text-sm text-[#8FA3C7] mb-5">Weighted midnight-black magnetic charging dock with glowing acid-lime induction ring.</p>
+          </div>
+          <div class="flex justify-between items-center pt-4 border-t border-blue-900/50">
+            <span class="text-lg font-bold text-[#D4FF24]">₹2,299</span>
+            <button onclick="addToCart(3)" class="btn-lime px-5 py-2.5 rounded-full text-xs uppercase tracking-wider cursor-pointer">Add to Cart +</button>
+          </div>
+        </article>
+
+        <!-- Product 4: Pulse Speaker Mini -->
+        <article class="card-cobalt rounded-3xl p-5 flex flex-col justify-between" data-cat="accessories">
+          <div>
+            <div class="viewer-3d h-60 mb-5" data-product="speaker">
+              <canvas class="prod-canvas w-full h-full block"></canvas>
+              <span class="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-black/60 text-[#D4FF24] pointer-events-none">360° · Deep Bass</span>
+              <span class="absolute bottom-2.5 right-3 text-[10px] uppercase tracking-wider text-[#8FA3C7] pointer-events-none">Drag 3D</span>
+            </div>
+            <h3 class="font-serif-lux text-3xl mb-1">Pulse Speaker Mini</h3>
+            <p class="text-sm text-[#8FA3C7] mb-5">Portable 360° acoustic cylinder engineered with dual cobalt passive radiators.</p>
+          </div>
+          <div class="flex justify-between items-center pt-4 border-t border-blue-900/50">
+            <span class="text-lg font-bold text-[#D4FF24]">₹3,499</span>
+            <button onclick="addToCart(4)" class="btn-lime px-5 py-2.5 rounded-full text-xs uppercase tracking-wider cursor-pointer">Add to Cart +</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Newsletter with Live JS Validation -->
+    <section id="alerts" class="py-16 border-t border-blue-900/40">
+      <div class="p-8 md:p-12 rounded-3xl card-cobalt grid md:grid-cols-12 gap-8 items-center">
+        <div class="md:col-span-6">
+          <p class="text-[11px] uppercase tracking-[0.22em] text-[#D4FF24] mb-1">Early Access</p>
+          <h2 class="font-serif-lux text-4xl mb-2">Join the sound drop.</h2>
+          <p class="text-sm text-[#8FA3C7]">No spam — just firmware updates and limited edition cobalt-lime restocks.</p>
+        </div>
+        <form id="news-form" novalidate class="md:col-span-6 flex flex-col sm:flex-row gap-3">
+          <div class="flex-1">
+            <input id="news-email" type="email" placeholder="you@example.com" class="input-aura w-full px-5 py-3.5 rounded-full text-sm" />
+            <p id="news-err" class="text-xs text-red-400 mt-1.5 pl-4 hidden">Please enter a valid email address.</p>
+          </div>
+          <button type="submit" class="btn-lime px-7 py-3.5 rounded-full text-xs uppercase tracking-wider h-fit cursor-pointer">Notify Me</button>
+        </form>
+      </div>
+    </section>
+
+    <footer class="border-t border-blue-900/40 py-7 flex flex-col sm:flex-row justify-between gap-2 text-xs uppercase tracking-widest text-[#8FA3C7]">
+      <span>© 2026 AURA.AUDIO · Akshat Pandey</span>
+      <span>SaiKet Systems Task 2 · Three.js 3D Store</span>
+    </footer>
+  </div>
+
+  <!-- Slide-out Cart Drawer -->
+  <div id="cart-bg" class="fixed inset-0 bg-black/65 z-50 hidden"></div>
+  <aside id="cart-drawer" class="cart-drawer fixed top-0 right-0 h-full w-full max-w-md bg-[#050811] border-l border-[#1558C9]/50 z-50 flex flex-col p-6">
+    <div class="flex justify-between items-center pb-4 border-b border-blue-900/50">
+      <h3 class="font-serif-lux text-3xl">Your Cart</h3>
+      <button id="close-cart" class="text-xs uppercase tracking-widest text-[#8FA3C7] hover:text-[#D4FF24] cursor-pointer">Close ✕</button>
+    </div>
+    <div id="cart-items" class="flex-1 overflow-y-auto py-5 space-y-4"></div>
+    <div class="pt-4 border-t border-blue-900/50">
+      <div class="flex justify-between text-sm mb-4">
+        <span class="text-[#8FA3C7]">Subtotal</span>
+        <span id="cart-total" class="text-xl font-bold text-[#D4FF24]">₹0</span>
+      </div>
+      <button id="checkout-btn" class="btn-lime w-full py-3.5 rounded-full text-xs uppercase tracking-wider cursor-pointer">Checkout Demo →</button>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast">Added to cart!</div>
+
+  <script>
+    // ===== 1. CART & FILTER STATE =====
+    const catalog = [
+      { id: 1, name: "Aura Pods Pro", price: 4999 },
+      { id: 2, name: "Cobalt Studio", price: 8499 },
+      { id: 3, name: "Volt Dock", price: 2299 },
+      { id: 4, name: "Pulse Speaker Mini", price: 3499 }
+    ];
+    let cart = [];
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function addToCart(id) {
+      const p = catalog.find(i => i.id === id);
+      const ex = cart.find(i => i.id === id);
+      if (ex) ex.qty++;
+      else cart.push({ ...p, qty: 1 });
+      updateCart();
+      toast(`${p.name} added to cart`);
+    }
+
+    function changeQty(id, d) {
+      const it = cart.find(i => i.id === id);
+      if (!it) return;
+      it.qty += d;
+      if (it.qty <= 0) cart = cart.filter(i => i.id !== id);
+      updateCart();
+    }
+
+    function updateCart() {
+      document.getElementById('cart-count').textContent = cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('cart-total').textContent = '₹' + cart.reduce((s, i) => s + i.price * i.qty, 0).toLocaleString('en-IN');
+      const wrap = document.getElementById('cart-items');
+      if (!cart.length) {
+        wrap.innerHTML = `<p class="text-sm text-[#8FA3C7]">Your cart is empty. Pick an audio device from the 3D lineup.</p>`;
+        return;
+      }
+      wrap.innerHTML = cart.map(i => `
+        <div class="p-4 rounded-2xl border border-blue-900/50 bg-[#0A1020] flex justify-between items-center">
+          <div>
+            <div class="font-serif-lux text-xl leading-tight">${i.name}</div>
+            <div class="text-xs text-[#D4FF24] mt-0.5">₹${(i.price * i.qty).toLocaleString('en-IN')}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="changeQty(${i.id}, -1)" class="w-7 h-7 rounded-full border border-blue-800 text-xs font-bold cursor-pointer">-</button>
+            <span class="text-xs font-bold w-4 text-center">${i.qty}</span>
+            <button onclick="changeQty(${i.id}, 1)" class="w-7 h-7 rounded-full border border-blue-800 text-xs font-bold cursor-pointer">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const drawer = document.getElementById('cart-drawer');
+    const bg = document.getElementById('cart-bg');
+    const setDrawer = (open) => { drawer.classList.toggle('open', open); bg.classList.toggle('hidden', !open); };
+    document.getElementById('open-cart').onclick = () => setDrawer(true);
+    document.getElementById('close-cart').onclick = () => setDrawer(false);
+    bg.onclick = () => setDrawer(false);
+    document.getElementById('checkout-btn').onclick = () => {
+      if (!cart.length) return toast('Add a product first!');
+      cart = []; updateCart(); setDrawer(false); toast('Order demo confirmed!');
+    };
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border border-[#1558C9]/60 text-[#8FA3C7] hover:text-white cursor-pointer';
+        });
+        btn.className = 'filter-btn active px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider bg-[#D4FF24] text-[#030407] cursor-pointer';
+        const f = btn.dataset.cat;
+        document.querySelectorAll('#lineup article').forEach(card => {
+          card.style.display = (f === 'all' || card.dataset.cat === f) ? 'flex' : 'none';
+        });
+      };
+    });
+
+    document.getElementById('news-form').onsubmit = (e) => {
+      e.preventDefault();
+      const el = document.getElementById('news-email');
+      const err = document.getElementById('news-err');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim())) {
+        el.classList.add('input-err'); err.classList.remove('hidden');
+      } else {
+        el.classList.remove('input-err'); err.classList.add('hidden'); el.value = '';
+        toast('Subscribed to Drop Alerts!');
+      }
+    };
+    updateCart();
+
+    // ===== 2. HELPER: TOUCH + MOUSE DRAG CONTROLLER =====
+    function attachDrag(el, group) {
+      let dragging = false, lx = 0, ly = 0;
+      const start = (x, y) => { dragging = true; lx = x; ly = y; };
+      const move = (x, y) => {
+        if (!dragging) return;
+        group.rotation.y += (x - lx) * 0.012;
+        group.rotation.x += (y - ly) * 0.012;
+        lx = x; ly = y;
+      };
+      const end = () => { dragging = false; };
+      el.addEventListener('pointerdown', e => start(e.clientX, e.clientY));
+      window.addEventListener('pointermove', e => move(e.clientX, e.clientY));
+      window.addEventListener('pointerup', end);
+      return () => dragging;
+    }
+
+    const viewers = [];
+
+    // ===== 3. HERO 3D: ACOUSTIC WAVE SPHERE + EQUALIZER RINGS =====
+    const hCv = document.getElementById('hero-3d');
+    const hR = new THREE.WebGLRenderer({ canvas: hCv, alpha: true, antialias: true });
+    hR.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    const hS = new THREE.Scene();
+    const hC = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    hC.position.z = 6.2;
+    const hG = new THREE.Group();
+    hS.add(hG);
+
+    const sphere = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.45, 2),
+      new THREE.MeshStandardMaterial({ color: 0x0B2B6E, emissive: 0x1558C9, emissiveIntensity: 0.45, wireframe: true })
+    );
+    const innerCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.85, 24, 24),
+      new THREE.MeshStandardMaterial({ color: 0xD4FF24, emissive: 0xD4FF24, emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.2 })
+    );
+    const eqRing1 = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.04, 16, 80), new THREE.MeshBasicMaterial({ color: 0xD4FF24 }));
+    eqRing1.rotation.x = Math.PI / 2.2;
+    const eqRing2 = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.025, 16, 80), new THREE.MeshBasicMaterial({ color: 0x1558C9 }));
+    eqRing2.rotation.x = Math.PI / 3;
+    eqRing2.rotation.y = Math.PI / 5;
+    hG.add(sphere, innerCore, eqRing1, eqRing2);
+
+    const hl1 = new THREE.PointLight(0xD4FF24, 2.5, 20); hl1.position.set(4, 4, 4); hS.add(hl1);
+    const hl2 = new THREE.PointLight(0x1558C9, 3.5, 20); hl2.position.set(-4, -3, 3); hS.add(hl2);
+    const hDrag = attachDrag(document.getElementById('hero-wrap'), hG);
+    viewers.push({ cv: hCv, r: hR, s: hS, c: hC, g: hG, isDragging: hDrag, type: 'hero', parts: { eqRing1, eqRing2, innerCore } });
+
+    // ===== 4. PRODUCT-SPECIFIC 3D MODELS =====
+    function buildProductModel(type) {
+      const g = new THREE.Group();
+      const cobaltMat = new THREE.MeshStandardMaterial({ color: 0x1558C9, metalness: 0.72, roughness: 0.24 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0A0F1D, metalness: 0.8, roughness: 0.3 });
+      const limeMat = new THREE.MeshStandardMaterial({ color: 0xD4FF24, emissive: 0xD4FF24, emissiveIntensity: 0.25, roughness: 0.25 });
+
+      if (type === 'pods') {
+        // Charging case body + acid lime inner well + 2 earbuds
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.0, 0.9), cobaltMat);
+        base.position.y = -0.3;
+        const well = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.18, 0.72), limeMat);
+        well.position.y = 0.22;
+        const budL = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), darkMat);
+        budL.position.set(-0.38, 0.55, 0);
+        const budR = budL.clone();
+        budR.position.x = 0.38;
+        const stemL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.45, 12), limeMat);
+        stemL.position.set(-0.38, 0.35, 0.18);
+        const stemR = stemL.clone();
+        stemR.position.x = 0.38;
+        g.add(base, well, budL, budR, stemL, stemR);
+      } else if (type === 'headphones') {
+        // Studio Over-Ear Headphones
+        const band = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.12, 16, 48, Math.PI), cobaltMat);
+        band.position.y = 0.15;
+        const cupL = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.32, 24), darkMat);
+        cupL.rotation.z = Math.PI / 2; cupL.position.set(-1.05, -0.22, 0);
+        const cupR = cupL.clone(); cupR.position.x = 1.05;
+        const ringL = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 12, 32), limeMat);
+        ringL.rotation.y = Math.PI / 2; ringL.position.set(-1.22, -0.22, 0);
+        const ringR = ringL.clone(); ringR.position.x = 1.22;
+        g.add(band, cupL, cupR, ringL, ringR);
+      } else if (type === 'dock') {
+        // Magnetic 15W Charging Dock
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.25, 32), darkMat);
+        plate.position.y = -0.65;
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.1, 20), cobaltMat);
+        pillar.rotation.x = -0.2; pillar.position.set(0, -0.1, -0.2);
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.12, 32), cobaltMat);
+        pad.rotation.x = 1.25; pad.position.set(0, 0.35, 0.08);
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 12, 40), limeMat);
+        coil.rotation.x = 1.25; coil.position.set(0, 0.38, 0.15);
+        g.add(plate, pillar, pad, coil);
+      } else {
+        // Pulse Speaker Mini
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.75, 32), cobaltMat);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.12, 32), darkMat);
+        top.position.y = 0.88;
+        const bassRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.055, 14, 40), limeMat);
+        bassRing.rotation.x = Math.PI / 2; bassRing.position.y = 0.96;
+        const botRing = bassRing.clone(); botRing.position.y = -0.88;
+        g.add(body, top, bassRing, botRing);
+      }
+      return g;
+    }
+
+    document.querySelectorAll('.viewer-3d[data-product]').forEach(wrap => {
+      const cv = wrap.querySelector('.prod-canvas');
+      const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+      r.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      const s = new THREE.Scene();
+      const c = new THREE.PerspectiveCamera(42, 1.6, 0.1, 100);
+      c.position.z = 4.2;
+      const g = buildProductModel(wrap.dataset.product);
+      s.add(g);
+      const l1 = new THREE.PointLight(0xD4FF24, 2.2, 15); l1.position.set(3, 3, 4); s.add(l1);
+      const l2 = new THREE.PointLight(0xFFFFFF, 1.8, 15); l2.position.set(-3, 2, 3); s.add(l2);
+      const l3 = new THREE.AmbientLight(0x1558C9, 0.9); s.add(l3);
+      const isDragging = attachDrag(wrap, g);
+      viewers.push({ cv, r, s, c, g, isDragging, type: 'prod' });
+    });
+
+    const resizeAll = () => {
+      viewers.forEach(v => {
+        const w = v.cv.clientWidth || 320, h = v.cv.clientHeight || 240;
+        v.r.setSize(w, h, false);
+        v.c.aspect = w / h;
+        v.c.updateProjectionMatrix();
+      });
+    };
+    resizeAll();
+    window.addEventListener('resize', resizeAll);
+
+    let tick = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      tick += 0.02;
+      viewers.forEach(v => {
+        if (!v.isDragging()) {
+          v.g.rotation.y += (v.type === 'hero' ? 0.006 : 0.01);
+        }
+        if (v.type === 'hero') {
+          v.parts.eqRing1.rotation.z += 0.01;
+          v.parts.eqRing2.rotation.z -= 0.008;
+          const s = 1 + Math.sin(tick * 2) * 0.05;
+          v.parts.innerCore.scale.set(s, s, s);
+        }
+        v.r.render(v.s, v.c);
+      });
+    }
+    animate();
+  </script>
+</body>
+</html>

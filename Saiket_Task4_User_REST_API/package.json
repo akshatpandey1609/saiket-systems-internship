@@ -1,0 +1,15 @@
+{
+  "name": "saiket-task4-user-rest-api",
+  "version": "1.0.0",
+  "description": "SaiKet Systems Internship Task 4 - Basic REST API (Node.js + Express User CRUD)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "author": "Akshat Pandey",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

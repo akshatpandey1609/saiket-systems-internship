@@ -1,0 +1,16 @@
+{
+  "name": "saiket-task6-fullstack-user-mgmt",
+  "version": "1.0.0",
+  "description": "SaiKet Systems Task 6 - Full Stack User Management System (Node.js + Express + SQLite3 + scrypt Auth)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "author": "Akshat Pandey",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2",
+    "sqlite3": "^5.1.7"
+  }
+}
